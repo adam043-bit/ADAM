@@ -55,6 +55,7 @@ import cryogenicPharmaVanImg from './assets/images/cryogenic_pharma_van_17951070
 import pharmaWarehouseDockImg from './assets/images/pharma_warehouse_dock_1795107011901.jpg';
 import fleetClinicalVanImg from './assets/images/fleet_clinical_delivery_van_1795018963295.jpg';
 import pharmaColdQaImg from './assets/images/pharma_cold_qa_1795107012515.jpg';
+import { getAuthSession } from './utils/authSession';
 
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xvkkyjgo';
 const SHEETDB_ENDPOINT = 'https://sheetdb.io/api/v1/fst1vl3p3sehx';
@@ -440,8 +441,8 @@ export default function App({
   const [quotePallets, setQuotePallets] = useState(4);
   const [quoteTemp, setQuoteTemp] = useState<ColdRangeSpec['id']>('refrigerado');
   const [quoteUrgency, setQuoteUrgency] = useState<'consolidado' | 'directo' | 'furgon_urgente'>('directo');
-  const [quoteEmail, setQuoteEmail] = useState('');
-  const [quoteCompany, setQuoteCompany] = useState('');
+  const [quoteEmail, setQuoteEmail] = useState(() => getAuthSession()?.email || '');
+  const [quoteCompany, setQuoteCompany] = useState(() => getAuthSession()?.empresa || '');
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const [quoteConfirmedCode, setQuoteConfirmedCode] = useState<string | null>(null);
   const [lastSubmittedExcelRow, setLastSubmittedExcelRow] = useState<{

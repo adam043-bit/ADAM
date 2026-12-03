@@ -11,8 +11,11 @@ import {
   MapPin,
   Cookie,
   ShieldCheck,
+  User,
+  LogIn,
 } from 'lucide-react';
 import { HUB_NETWORK } from '../data/pharmaData';
+import { AUTH_CHANGE_EVENT, getAuthSession, MedicamUserSession } from '../utils/authSession';
 
 export type LangCode = 'es' | 'ca' | 'en';
 export type LegalModalType = 'gdp' | 'atp' | 'privacidad' | 'cookies' | null;
@@ -104,7 +107,15 @@ export const UI_COPY = {
 export function navigateSpa(path: string, hashId?: string) {
   if (typeof window === 'undefined') return;
   const currentPath = window.location.pathname;
-  const isSamePath = currentPath === path || (path === '/' && !currentPath.startsWith('/tracking'));
+  const cleanTargetPath = path.split('?')[0];
+  const isCurrentHome =
+    !currentPath.startsWith('/tracking') &&
+    !currentPath.startsWith('/login') &&
+    !currentPath.startsWith('/dashboard');
+  const isSamePath =
+    cleanTargetPath === '/'
+      ? isCurrentHome
+      : currentPath === cleanTargetPath && !path.includes('?');
 
   if (!isSamePath) {
     if (window.history?.pushState) {
@@ -143,12 +154,23 @@ export function PharmacyChaliceEmblem({ dark = false }: { dark?: boolean }) {
 interface HeaderProps {
   lang: LangCode;
   setLang: (l: LangCode) => void;
-  activeRoute?: 'home' | 'tracking';
+  activeRoute?: 'home' | 'tracking' | 'login' | 'dashboard';
 }
 
 export function MedicamHeader({ lang, setLang, activeRoute = 'home' }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [session, setSession] = useState<MedicamUserSession | null>(() => getAuthSession());
   const t = UI_COPY[lang];
+
+  useEffect(() => {
+    const syncAuth = () => setSession(getAuthSession());
+    window.addEventListener(AUTH_CHANGE_EVENT, syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener(AUTH_CHANGE_EVENT, syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, []);
 
   const handleSectionNav = (e: React.MouseEvent, sectionId: string) => {
     e.preventDefault();
@@ -161,6 +183,18 @@ export function MedicamHeader({ lang, setLang, activeRoute = 'home' }: HeaderPro
     setMobileMenuOpen(false);
     navigateSpa('/tracking');
   };
+
+  const handleAuthNav = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    navigateSpa(session ? '/dashboard' : '/login');
+  };
+
+  const authBtnLabel = session
+    ? session.usuari
+    : lang === 'en'
+      ? 'Login'
+      : 'Entrar';
 
   return (
     <>
@@ -276,7 +310,24 @@ export function MedicamHeader({ lang, setLang, activeRoute = 'home' }: HeaderPro
             </a>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <a
+              href={session ? '/dashboard' : '/login'}
+              onClick={handleAuthNav}
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
+                activeRoute === 'login' || activeRoute === 'dashboard'
+                  ? 'bg-[#F4F7F2] border-[#2E741B] text-[#14360E]'
+                  : 'border-[#2E741B]/35 text-[#14360E] hover:bg-[#F4F7F2]'
+              }`}
+            >
+              {session ? (
+                <User className="w-3.5 h-3.5 text-[#2E741B]" />
+              ) : (
+                <LogIn className="w-3.5 h-3.5 text-[#2E741B]" />
+              )}
+              <span className="max-w-[96px] truncate">{authBtnLabel}</span>
+            </a>
+
             <a
               href="/tracking"
               onClick={handleTrackingNav}
@@ -316,6 +367,13 @@ export function MedicamHeader({ lang, setLang, activeRoute = 'home' }: HeaderPro
                 {item.label}
               </a>
             ))}
+            <a
+              href={session ? '/dashboard' : '/login'}
+              onClick={handleAuthNav}
+              className="block px-3 py-2.5 rounded-lg text-sm font-bold text-[#14360E] bg-[#F4F7F2] border border-[#2E741B]/25"
+            >
+              {session ? `Perfil (${session.usuari})` : 'Entrar / Accés Usuaris'}
+            </a>
             <a
               href="/tracking"
               onClick={handleTrackingNav}

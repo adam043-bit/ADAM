@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import TrackingPage from './app/tracking/page.tsx';
+import LoginPage from './app/login/page.tsx';
+import DashboardPage from './app/dashboard/page.tsx';
 import { LangCode } from './components/MedicamChrome.tsx';
 import './index.css';
 
@@ -21,6 +23,14 @@ function RootRouter() {
 
   if (pathname.startsWith('/tracking')) {
     return <TrackingPage lang={lang} setLang={setLang} />;
+  }
+
+  if (pathname.startsWith('/login')) {
+    return <LoginPage lang={lang} setLang={setLang} />;
+  }
+
+  if (pathname.startsWith('/dashboard')) {
+    return <DashboardPage lang={lang} setLang={setLang} />;
   }
 
   return <App lang={lang} setLang={setLang} />;
