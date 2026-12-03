@@ -27,18 +27,6 @@ import {
 
 const SHEETDB_USERS_URL = 'https://sheetdb.io/api/v1/fst1vl3p3sehx?sheet=usuaris';
 
-function getRowField(row: Record<string, unknown>, ...candidates: string[]): string {
-  for (const candidate of candidates) {
-    for (const key of Object.keys(row)) {
-      if (key.trim().toLowerCase() === candidate.toLowerCase()) {
-        const val = String(row[key] ?? '').trim();
-        if (val) return val;
-      }
-    }
-  }
-  return '';
-}
-
 export default function LoginPage({
   lang: controlledLang,
   setLang: controlledSetLang,
@@ -63,11 +51,11 @@ export default function LoginPage({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanUser = usuari.trim();
-    const cleanPass = contrasenya;
+    const usuariIntroduit = usuari.trim();
+    const passwordIntroduida = contrasenya.trim();
 
-    if (!cleanUser || !cleanPass) {
-      setError('Dades incorrectes');
+    if (!usuariIntroduit || !passwordIntroduida) {
+      setError("Dades incorrectes. Revisa l'usuari i la contrasenya.");
       return;
     }
 
@@ -75,76 +63,36 @@ export default function LoginPage({
     setError(null);
 
     try {
-      const response = await fetch(`${SHEETDB_USERS_URL}&_nc=${Date.now()}`, {
-        cache: 'no-store',
-      });
-      let data = await response.json();
+      const response = await fetch(SHEETDB_USERS_URL, { cache: 'no-store' });
+      const data = await response.json();
 
-      // Fallback suau per si la pestanya a Google Sheets comença amb majúscula ("Usuaris")
-      if (!Array.isArray(data)) {
-        const fallbackRes = await fetch(
-          `https://sheetdb.io/api/v1/fst1vl3p3sehx?sheet=Usuaris&_nc=${Date.now()}`,
-          { cache: 'no-store' }
-        );
-        data = await fallbackRes.json();
-      }
-
-      if (!Array.isArray(data)) {
-        setError('Dades incorrectes');
+      if (!response.ok || !Array.isArray(data)) {
+        setError("Dades incorrectes. Revisa l'usuari i la contrasenya.");
         return;
       }
 
-      const matchedRow = data.find((row: Record<string, unknown>) => {
-        const rowUser = getRowField(
-          row,
-          'usuari',
-          'usuario',
-          'user',
-          'username',
-          'nom_usuari',
-          'id_usuari',
-          'nom',
-          'name',
-          'email'
-        );
-        const rowPass = getRowField(row, 'contrasenya', 'contraseña', 'password', 'pass', 'clau');
-        return (
-          rowUser.toLowerCase() === cleanUser.toLowerCase() &&
-          rowPass === cleanPass.trim()
-        );
+      const matchedRow = data.find((fila: Record<string, unknown>) => {
+        const filaUsuari = String(fila.usuari ?? '').trim();
+        const filaPassword = String(fila.password ?? fila.contrasenya ?? '').trim();
+        return filaUsuari === usuariIntroduit && filaPassword === passwordIntroduida;
       });
 
       if (!matchedRow) {
-        setError('Dades incorrectes');
+        setError("Dades incorrectes. Revisa l'usuari i la contrasenya.");
         return;
       }
 
-      const resolvedUser =
-        getRowField(matchedRow, 'usuari', 'usuario', 'user', 'username', 'nom_usuari', 'nom', 'name') || cleanUser;
-      const resolvedEmpresa =
-        getRowField(
-          matchedRow,
-          'empresa',
-          'company',
-          'centre',
-          'hospital',
-          'client',
-          'organitzacio'
-        ) || 'Empresa Associada MEDICAM';
-      const resolvedEmail = getRowField(matchedRow, 'email', 'correu', 'mail');
-      const resolvedRol = getRowField(matchedRow, 'rol', 'role', 'tipus', 'tipo', 'carrec', 'cargo', 'perfil');
+      const sessionObj: MedicamUserSession = {
+        usuari: String(matchedRow.usuari ?? usuariIntroduit).trim(),
+        nom: String(matchedRow.nom ?? matchedRow.usuari ?? usuariIntroduit).trim(),
+        empresa: String(matchedRow.empresa ?? '').trim(),
+        rol: String(matchedRow.rol ?? 'client').trim().toLowerCase(),
+      };
 
-      saveAuthSession({
-        usuari: resolvedUser,
-        empresa: resolvedEmpresa,
-        email: resolvedEmail || undefined,
-        rol: resolvedRol || undefined,
-        loggedInAt: new Date().toISOString(),
-      });
-
+      saveAuthSession(sessionObj);
       navigateSpa('/dashboard');
     } catch {
-      setError('Dades incorrectes');
+      setError("Dades incorrectes. Revisa l'usuari i la contrasenya.");
     } finally {
       setIsLoading(false);
     }
@@ -160,9 +108,11 @@ export default function LoginPage({
             <div className="bg-white border border-[#2E741B]/30 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
               <div className="text-xs">
                 <span className="text-slate-500 block">Sessió iniciada actualment</span>
-                <strong className="text-[#14360E] text-sm">{existingSession.usuari}</strong>
+                <strong className="text-[#14360E] text-sm">{existingSession.nom || existingSession.usuari}</strong>
                 {existingSession.empresa && (
-                  <span className="text-[#2E741B] font-medium block">{existingSession.empresa}</span>
+                  <span className="text-[#2E741B] font-medium block">
+                    {existingSession.empresa} ({existingSession.rol})
+                  </span>
                 )}
               </div>
               <button
@@ -170,24 +120,24 @@ export default function LoginPage({
                 onClick={() => navigateSpa('/dashboard')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2E741B] hover:bg-[#225814] text-white text-xs font-bold shrink-0 cursor-pointer"
               >
-                <span>Anar al Perfil</span>
+                <span>Anar al Dashboard</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#F5E626]" />
               </button>
             </div>
           )}
 
           <div className="bg-white rounded-3xl border border-[#2E741B]/25 shadow-xl overflow-hidden">
-            {/* Capçalera de la targeta */}
+            {/* Capçalera institucional */}
             <div className="bg-[#173E0D] clinical-grid-bg text-white px-7 py-6 border-b border-[#2E741B]">
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#2E741B] border border-[#A3E635]/40 text-[#F5E626] text-[11px] font-bold uppercase tracking-wider mb-3">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Portal d&apos;Accés Corporatiu
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Accés a Usuaris MEDICAM
+                Accés a la Zona Privada
               </h1>
               <p className="mt-1.5 text-xs sm:text-sm text-white/80 leading-relaxed">
-                Identifica&apos;t amb les teves credencials per consultar el teu perfil d&apos;empresa i les expedicions assignades.
+                Introdueix el teu usuari i contrasenya registrats a MEDICAM per accedir al teu tauler d&apos;expedicions.
               </p>
             </div>
 
@@ -271,7 +221,7 @@ export default function LoginPage({
                 {isLoading ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin text-[#F5E626]" />
-                    <span>Verificant accés...</span>
+                    <span>Verificant a SheetDB...</span>
                   </>
                 ) : (
                   <>
@@ -284,7 +234,7 @@ export default function LoginPage({
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#2E741B]" />
-                  <span>Validació segura · SheetDB</span>
+                  <span>Connexió directa SheetDB (usuaris)</span>
                 </span>
                 <a
                   href="/tracking"
