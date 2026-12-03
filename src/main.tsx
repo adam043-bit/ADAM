@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import TrackingPage from './app/tracking/page.tsx';
+import { LangCode } from './components/MedicamChrome.tsx';
 import './index.css';
 
 function RootRouter() {
   const [pathname, setPathname] = useState(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
   );
+  const [lang, setLang] = useState<LangCode>('es');
 
   useEffect(() => {
     const onPopState = () => {
@@ -18,10 +20,10 @@ function RootRouter() {
   }, []);
 
   if (pathname.startsWith('/tracking')) {
-    return <TrackingPage />;
+    return <TrackingPage lang={lang} setLang={setLang} />;
   }
 
-  return <App />;
+  return <App lang={lang} setLang={setLang} />;
 }
 
 createRoot(document.getElementById('root')!).render(<RootRouter />);

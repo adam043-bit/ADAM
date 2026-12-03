@@ -401,7 +401,7 @@ export const FLEET_ITEMS: FleetItem[] = [
       { etiqueta: 'Homologación', valor: 'Mapeo térmico 3D' },
       { etiqueta: 'Conductores', valor: 'Doble tripulación QP' },
     ],
-    imagen: '/src/assets/images/hero_pharma_truck_spain_1795018963010.jpg',
+    imagen: '/src/assets/images/pharma_warehouse_dock_1795107011901.jpg',
   },
   {
     id: 'modulo-criogenico-cabina',
@@ -418,7 +418,7 @@ export const FLEET_ITEMS: FleetItem[] = [
       { etiqueta: 'Entrega', valor: 'Sala blanca / Quirófano' },
       { etiqueta: 'Seguridad', valor: 'Precinto biométrico' },
     ],
-    imagen: '/src/assets/images/fleet_clinical_delivery_van_1795018963295.jpg',
+    imagen: '/src/assets/images/cryogenic_pharma_van_1795107011558.jpg',
   },
   {
     id: 'unidad-ultrafrio-stirling',
@@ -435,7 +435,7 @@ export const FLEET_ITEMS: FleetItem[] = [
       { etiqueta: 'Precisión', valor: '± 0.8 °C nominal' },
       { etiqueta: 'Toma exterior', valor: '230 V Hospital' },
     ],
-    imagen: '/src/assets/images/fleet_heavy_reefer_truck_1795018963053.jpg',
+    imagen: '/src/assets/images/pharma_cold_qa_1795107012515.jpg',
   },
 ];
 

@@ -10,20 +10,22 @@ import {
   CheckCircle2,
   Truck,
   Warehouse,
-  ArrowRight,
   ShieldCheck,
   RefreshCw,
   ArrowLeft,
   Navigation as NavigationIcon,
-  HeartPulse,
-  Mail,
-  Phone,
-  GraduationCap,
   Building2,
   FileSpreadsheet,
   Cross,
   ThermometerSnowflake,
 } from 'lucide-react';
+import {
+  LangCode,
+  MedicamHeader,
+  MedicamFooter,
+  UI_COPY,
+  navigateSpa,
+} from '../../components/MedicamChrome';
 
 const SHEETDB_URL = 'https://sheetdb.io/api/v1/fst1vl3p3sehx';
 
@@ -71,52 +73,6 @@ const LOCAL_DEMO_FALLBACKS: Record<string, TrackingData> = {
   },
 };
 
-function PharmacyChaliceEmblem() {
-  return (
-    <svg
-      width="38"
-      height="38"
-      viewBox="0 0 44 44"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="shrink-0"
-      aria-hidden="true"
-    >
-      <circle cx="22" cy="24" r="14" stroke="#14360E" strokeWidth="2.3" />
-      <circle cx="22" cy="24" r="6" stroke="#14360E" strokeWidth="2" />
-      <path
-        d="M16 32V24C16 20.6863 18.6863 18 22 18C25.3137 18 28 20.6863 28 24V32"
-        stroke="#14360E"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      <path
-        d="M14.5 11.5H29.5C28.5 15.5 25.5 17.8 22 17.8C18.5 17.8 15.5 15.5 14.5 11.5Z"
-        stroke="#14360E"
-        strokeWidth="2.1"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M22 11.5V6.5C22 4.8 23.6 3.8 25.4 4.3C27 4.7 27.6 6.2 26.8 7.6C25.9 9 23.2 9.4 22 11.5Z"
-        stroke="#2E741B"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <circle cx="22" cy="24" r="2.2" fill="#2E741B" />
-    </svg>
-  );
-}
-
-function navigateSpa(path: string) {
-  if (typeof window !== 'undefined' && window.history?.pushState) {
-    window.history.pushState({}, '', path);
-    window.dispatchEvent(new PopStateEvent('popstate'));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  } else if (typeof window !== 'undefined') {
-    window.location.href = path;
-  }
-}
-
 function normalizeSheetRow(row: Record<string, unknown>, fallbackCode: string): TrackingData {
   const getVal = (...keys: string[]) => {
     for (const key of keys) {
@@ -142,13 +98,22 @@ function normalizeSheetRow(row: Record<string, unknown>, fallbackCode: string): 
   };
 }
 
-export default function TrackingPage() {
+export default function TrackingPage({
+  lang: controlledLang,
+  setLang: controlledSetLang,
+}: {
+  lang?: LangCode;
+  setLang?: (l: LangCode) => void;
+} = {}) {
+  const [internalLang, setInternalLang] = useState<LangCode>('es');
+  const lang = controlledLang ?? internalLang;
+  const setLang = controlledSetLang ?? setInternalLang;
+  const t = UI_COPY[lang];
+
   const [inputCode, setInputCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<TrackingData | null>(null);
-  const [sheetCodes, setSheetCodes] = useState<string[]>([]);
-  const [liveOrderedRows, setLiveOrderedRows] = useState<TrackingData[]>([]);
 
   // Barra de Progrés Visual (Timeline):
   // - 'Lliurat' -> 100% verda
@@ -170,7 +135,6 @@ export default function TrackingPage() {
         badgeBg: 'bg-green-100 text-green-800 border-green-300',
         label: 'Lliurat',
         rawStatus: statusStr,
-        stage: 3,
       };
     }
 
@@ -188,7 +152,6 @@ export default function TrackingPage() {
         badgeBg: 'bg-blue-100 text-blue-800 border-blue-300',
         label: 'En trànsit',
         rawStatus: statusStr,
-        stage: 2,
       };
     }
 
@@ -199,7 +162,6 @@ export default function TrackingPage() {
       badgeBg: 'bg-amber-100 text-amber-800 border-amber-300',
       label: statusStr || 'En magatzem',
       rawStatus: statusStr || 'En magatzem',
-      stage: 1,
     };
   };
 
@@ -218,7 +180,7 @@ export default function TrackingPage() {
     try {
       let matchedRow: Record<string, unknown> | null = null;
 
-      // 1. Consulta directa a SheetDB segons la columna real del Excel (codigo_expedicion)
+      // 1. Consulta directa a SheetDB per tracking_code / codigo_expedicion
       try {
         const res = await fetch(
           `${SHEETDB_URL}/search?codigo_expedicion=${encodeURIComponent(query)}&casesensitive=false`,
@@ -229,11 +191,24 @@ export default function TrackingPage() {
           matchedRow = data[0];
         }
       } catch {
-        // Continuar amb lectura de taula completa en viu
+        // Fallback a cerca per columna alternativa
       }
 
-      // 2. Fallback: lectura en viu sense memòria cau de tota la taula SheetDB
-      // (cobreix tant codigo_expedicion com tracking_code o formats verticals)
+      if (!matchedRow) {
+        try {
+          const resAlt = await fetch(
+            `${SHEETDB_URL}/search?tracking_code=${encodeURIComponent(query)}&casesensitive=false`,
+            { cache: 'no-store' }
+          );
+          const dataAlt = await resAlt.json();
+          if (Array.isArray(dataAlt) && dataAlt.length > 0) {
+            matchedRow = dataAlt[0];
+          }
+        } catch {
+          // Fallback a lectura completa privada per validar coincidencia exacta sense exposar altres registres
+        }
+      }
+
       if (!matchedRow) {
         try {
           const allRes = await fetch(`${SHEETDB_URL}?_nc=${Date.now()}`, { cache: 'no-store' });
@@ -262,14 +237,12 @@ export default function TrackingPage() {
         return;
       }
 
-      // 3. Si el codi pertany a les expedicions locals predefinides de MEDICAM
       const localDemo = LOCAL_DEMO_FALLBACKS[query.toUpperCase()];
       if (localDemo) {
         setResult(localDemo);
         return;
       }
 
-      // 4. Array buit -> missatge d'error vermell estricte 'Codi no trobat'
       setResult(null);
       setError('Codi no trobat');
     } catch {
@@ -280,38 +253,12 @@ export default function TrackingPage() {
     }
   };
 
-  // Carrega codis reals disponibles a l'Excel (ordenats de Fila 1 més recent a més antiga) i comprova ?code=
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch(`${SHEETDB_URL}?_nc=${Date.now()}`, { cache: 'no-store' });
-        const rows = await res.json();
-        if (active && Array.isArray(rows)) {
-          const validRows = rows
-            .filter((r: Record<string, unknown>) =>
-              String(r.codigo_expedicion ?? r.tracking_code ?? '').trim() !== ''
-            )
-            .map((r: Record<string, unknown>) =>
-              normalizeSheetRow(r, String(r.codigo_expedicion ?? r.tracking_code ?? '').trim())
-            );
-          setLiveOrderedRows(validRows);
-          setSheetCodes(Array.from(new Set(validRows.map((v) => v.codigo_expedicion))));
-        }
-      } catch {
-        // Silenciós si l'API no respon en càrrega inicial
-      }
-    })();
-
     const params = new URLSearchParams(window.location.search);
     const initialCode = params.get('code');
     if (initialCode && initialCode.trim()) {
       executeSearch(initialCode.trim());
     }
-
-    return () => {
-      active = false;
-    };
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -336,107 +283,27 @@ export default function TrackingPage() {
 
   return (
     <div className="min-h-screen bg-[#F4F7F2] text-[#14360E] flex flex-col justify-between selection:bg-[#F5E626] selection:text-[#14360E]">
-      {/* Barra Operativa Superior Institucional */}
-      <div className="bg-[#173E0D] text-white border-b border-[#2E741B] text-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="inline-flex items-center gap-1.5 text-[#F5E626] font-semibold">
-              <HeartPulse className="w-3.5 h-3.5 text-[#F5E626]" />
-              Portal de Seguiment Farmacèutic · SheetDB En Viu
-            </span>
-            <span aria-hidden="true" className="text-white/30 hidden sm:inline">|</span>
-            <a
-              href="mailto:operacions@medicam.cat"
-              className="inline-flex items-center gap-1.5 text-white/90 hover:text-[#F5E626] transition-colors font-mono"
-            >
-              <Mail className="w-3.5 h-3.5 text-[#A3E635]" />
-              <span>operacions@medicam.cat</span>
-            </a>
-            <span aria-hidden="true" className="text-white/30 hidden md:inline">|</span>
-            <span className="hidden md:inline-flex items-center gap-1.5 text-white/90 font-mono">
-              <Phone className="w-3.5 h-3.5 text-[#A3E635]" />
-              <strong>+34 932 45 88 00</strong>
-            </span>
-          </div>
+      {/* Exacte mateix Top Bar + Header amb tots els enllaços de navegació */}
+      <MedicamHeader lang={lang} setLang={setLang} activeRoute="tracking" />
 
-          <span className="inline-flex items-center gap-1.5 text-[#F5E626] font-semibold">
-            <GraduationCap className="w-4 h-4 text-[#F5E626] shrink-0" />
-            <span>Web Académica · Proyecto educativo sin actividad comercial real</span>
-          </span>
-        </div>
-      </div>
-
-      {/* Capçalera Blanca Institucional MEDICAM */}
-      <header className="sticky top-0 z-30 bg-white border-b-2 border-[#2E741B]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <a
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateSpa('/');
-            }}
-            className="flex items-center gap-3 whitespace-nowrap"
-          >
-            <PharmacyChaliceEmblem />
-            <div>
-              <span className="text-xl font-extrabold tracking-tight text-[#14360E] block leading-none">
-                MEDICAM
-              </span>
-              <span className="text-[11px] font-mono font-bold text-[#2E741B]">
-                medicam.cat/tracking
-              </span>
-            </div>
-          </a>
-
-          <div className="flex items-center gap-3">
-            <a
-              href="/#cotizador"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateSpa('/');
-                setTimeout(() => {
-                  document.getElementById('cotizador')?.scrollIntoView({ behavior: 'smooth' });
-                }, 120);
-              }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#2E741B]/30 text-xs font-bold text-[#2E741B] hover:bg-[#F4F7F2] transition-colors"
-            >
-              <ThermometerSnowflake className="w-3.5 h-3.5" />
-              Nou Enviament (Cotitzador)
-            </a>
-            <a
-              href="/"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateSpa('/');
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2E741B] hover:bg-[#225814] text-white text-xs font-bold transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4 text-[#F5E626]" />
-              Tornar a l'Inici
-            </a>
-          </div>
-        </div>
-      </header>
-
-      {/* Contingut Principal */}
+      {/* Contingut Principal Privat: només mostra l'expedició consultada */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        {/* Capçalera del Cercador */}
         <div className="text-center max-w-2xl mx-auto mb-9">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2E741B]/10 border border-[#2E741B]/25 text-[#2E741B] text-xs font-bold uppercase tracking-wider mb-4">
             <ShieldCheck className="w-4 h-4 text-[#2E741B]" />
-            Traçabilitat en Temps Real &middot; Excel SheetDB API
+            {t.trackingBadge}
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-[#14360E] tracking-tight">
-            Localitza el teu enviament
+            {t.trackingTitle}
           </h1>
 
           <p className="mt-3 text-base text-slate-600 leading-relaxed">
-            Introdueix el codi d’expedició generat pel cotitzador o registrat al full de càlcul per consultar en viu l’origen, destí, ubicació actual i l’estat del camió frigorífic.
+            {t.trackingSubtitle}
           </p>
         </div>
 
-        {/* Formulari de Cerca */}
+        {/* Formulari de Cerca sense exposar altres codis d'expedició */}
         <div className="max-w-2xl mx-auto bg-white rounded-2xl p-4 sm:p-5 shadow-lg border border-[#2E741B]/25 mb-8">
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
@@ -448,7 +315,8 @@ export default function TrackingPage() {
                   setInputCode(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="Escriu el codi (ex: MDC-2026-4542)..."
+                placeholder={t.trackingPlaceholder}
+                aria-label={t.trackingTitle}
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-[#F4F7F2] border border-[#2E741B]/25 text-[#14360E] placeholder-slate-400 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#2E741B] focus:bg-white transition-all"
               />
             </div>
@@ -461,46 +329,46 @@ export default function TrackingPage() {
               {isLoading ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-[#F5E626]" />
-                  <span>Cercant...</span>
+                  <span>{t.trackingSearching}</span>
                 </>
               ) : (
                 <>
                   <Cross className="w-4 h-4 text-[#F5E626]" />
-                  <span>Cercar</span>
+                  <span>{t.trackingBtn}</span>
                 </>
               )}
             </button>
           </form>
 
-          {/* Xips de codis disponibles directament a SheetDB */}
-          <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-            <span className="font-semibold">Codis a l’Excel en viu:</span>
-            {(sheetCodes.length > 0 ? sheetCodes : ['MDC-2026-4542']).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => executeSearch(code)}
-                className={`font-mono px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
-                  result?.codigo_expedicion.toUpperCase() === code.toUpperCase()
-                    ? 'bg-[#2E741B] text-white border-[#2E741B] font-bold'
-                    : 'bg-[#F4F7F2] text-[#14360E] border-[#2E741B]/25 hover:border-[#2E741B]'
-                }`}
+          <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#2E741B]" />
+              Consulta privada: únicamente se muestra el código introducido.
+            </span>
+            <div className="flex items-center gap-3">
+              <a
+                href="/#cotizador"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateSpa('/', 'cotizador');
+                }}
+                className="inline-flex items-center gap-1 font-semibold text-[#2E741B] hover:underline"
               >
-                {code}
-              </button>
-            ))}
-            <span className="text-slate-400 mx-1 hidden sm:inline">|</span>
-            <span className="text-slate-500">Demo local:</span>
-            {Object.keys(LOCAL_DEMO_FALLBACKS).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => executeSearch(code)}
-                className="font-mono px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600 hover:border-[#2E741B] hover:text-[#2E741B] transition-colors cursor-pointer"
+                <ThermometerSnowflake className="w-3.5 h-3.5" />
+                {t.navQuote}
+              </a>
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateSpa('/');
+                }}
+                className="inline-flex items-center gap-1 font-semibold text-[#14360E] hover:underline"
               >
-                {code}
-              </button>
-            ))}
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Inicio
+              </a>
+            </div>
           </div>
         </div>
 
@@ -510,14 +378,12 @@ export default function TrackingPage() {
             <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
             <div>
               <p className="font-bold text-sm text-red-800">{error}</p>
-              <p className="text-xs text-red-700 mt-0.5">
-                No existeix cap fila amb aquest codi a la columna <span className="font-mono font-bold">codigo_expedicion</span> del full de SheetDB.
-              </p>
+              <p className="text-xs text-red-700 mt-0.5">{t.trackingNotFoundSub}</p>
             </div>
           </div>
         )}
 
-        {/* Targeta Neta de Resultats */}
+        {/* Targeta Neta de Resultats (només per al codi consultat) */}
         {result && progress && (
           <div className="max-w-3xl mx-auto space-y-6">
             <div className="bg-white rounded-3xl p-6 sm:p-9 shadow-xl border border-[#2E741B]/25">
@@ -540,7 +406,9 @@ export default function TrackingPage() {
                   </div>
                   <p className="text-xs text-slate-600 mt-1.5 flex items-center gap-1.5 font-medium">
                     <Building2 className="w-3.5 h-3.5 text-[#2E741B]" />
-                    <span>Empresa / Centre: <strong className="text-[#14360E]">{result.empresa}</strong></span>
+                    <span>
+                      Empresa / Centre: <strong className="text-[#14360E]">{result.empresa}</strong>
+                    </span>
                   </p>
                 </div>
 
@@ -560,7 +428,7 @@ export default function TrackingPage() {
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2E741B] hover:underline cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-                    Recarregar dades de l’Excel
+                    Actualitzar estat
                   </button>
                 </div>
               </div>
@@ -599,7 +467,11 @@ export default function TrackingPage() {
                     >
                       <Warehouse className="w-4 h-4" />
                     </div>
-                    <span className={`text-xs ${progress.percent >= 10 ? 'text-[#14360E] font-bold' : 'text-slate-400 font-semibold'}`}>
+                    <span
+                      className={`text-xs ${
+                        progress.percent >= 10 ? 'text-[#14360E] font-bold' : 'text-slate-400 font-semibold'
+                      }`}
+                    >
                       En magatzem
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">10% (Càmera GDP)</span>
@@ -616,7 +488,11 @@ export default function TrackingPage() {
                     >
                       <Truck className="w-4 h-4" />
                     </div>
-                    <span className={`text-xs ${progress.percent >= 50 ? 'text-blue-700 font-bold' : 'text-slate-400 font-semibold'}`}>
+                    <span
+                      className={`text-xs ${
+                        progress.percent >= 50 ? 'text-blue-700 font-bold' : 'text-slate-400 font-semibold'
+                      }`}
+                    >
                       En trànsit
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">50% (Autovia)</span>
@@ -633,7 +509,11 @@ export default function TrackingPage() {
                     >
                       <CheckCircle2 className="w-4 h-4" />
                     </div>
-                    <span className={`text-xs ${progress.percent >= 100 ? 'text-green-700 font-bold' : 'text-slate-400 font-semibold'}`}>
+                    <span
+                      className={`text-xs ${
+                        progress.percent >= 100 ? 'text-green-700 font-bold' : 'text-slate-400 font-semibold'
+                      }`}
+                    >
                       Lliurat
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">100% (Farmàcia)</span>
@@ -734,82 +614,16 @@ export default function TrackingPage() {
                   Dades validades sota normativa ATP FRC, AEMPS i EU GDP.
                 </span>
                 <span className="font-mono text-[11px] text-slate-400">
-                  API SheetDB: fst1vl3p3sehx
+                  Trazabilidad Oficial MEDICAM
                 </span>
               </div>
             </div>
           </div>
         )}
-
-        {/* Llistat Ordenat de Cotitzacions de l'Excel (Fila 1 més recent -> anterior) */}
-        {liveOrderedRows.length > 0 && (
-          <div className="max-w-3xl mx-auto mt-10 bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-[#2E741B]/20">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2E741B] uppercase tracking-wider">
-                  <FileSpreadsheet className="w-4 h-4" />
-                  Registre Ordenat a l'Excel (Més recent a Fila 1 &rarr; Anterior)
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Clica qualsevol fila per consultar la seva fitxa i barra de progrés.
-                </p>
-              </div>
-              <span className="text-[11px] font-mono font-bold text-[#14360E] bg-[#F4F7F2] px-2.5 py-1 rounded-md border border-[#2E741B]/20">
-                {liveOrderedRows.length} expedicions actives
-              </span>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#173E0D] text-white font-mono">
-                  <tr>
-                    <th className="py-2.5 px-3">Fila</th>
-                    <th className="py-2.5 px-3">Codi</th>
-                    <th className="py-2.5 px-3">Empresa</th>
-                    <th className="py-2.5 px-3">Ruta (Origen &rarr; Destí)</th>
-                    <th className="py-2.5 px-3">Estat</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
-                  {liveOrderedRows.map((row, idx) => (
-                    <tr
-                      key={row.codigo_expedicion + idx}
-                      onClick={() => executeSearch(row.codigo_expedicion)}
-                      className="hover:bg-[#F4F7F2] cursor-pointer transition-colors"
-                    >
-                      <td className="py-2.5 px-3 font-mono font-bold text-[#2E741B]">#{idx + 1}</td>
-                      <td className="py-2.5 px-3 font-mono font-bold text-[#14360E] whitespace-nowrap">
-                        {row.codigo_expedicion}
-                      </td>
-                      <td className="py-2.5 px-3 font-semibold text-slate-800">{row.empresa}</td>
-                      <td className="py-2.5 px-3 text-slate-600">
-                        {row.origen} &rarr; {row.destino}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono font-semibold text-[#2E741B] whitespace-nowrap">
-                        {row.status}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </main>
 
-      {/* Peu de Pàgina Corporatiu MEDICAM */}
-      <footer className="bg-[#173E0D] text-white/85 text-xs py-6 border-t border-[#2E741B]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span>&copy; 2026 MEDICAM (medicam.cat)</span>
-            <span>&bull;</span>
-            <strong className="text-[#F5E626]">Web Académica · Proyecto educativo sin actividad comercial real</strong>
-          </div>
-          <p className="font-mono text-white/75">
-            info@medicam.cat &bull; comercial@medicam.cat
-          </p>
-        </div>
-      </footer>
+      {/* Mateix Footer amb Privacitat, Cookies, GDP, ATP i Banner de Cookies */}
+      <MedicamFooter lang={lang} />
     </div>
   );
 }

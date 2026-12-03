@@ -3,7 +3,6 @@ import {
   Truck,
   ThermometerSnowflake,
   Phone,
-  Globe,
   Search,
   CheckCircle2,
   AlertTriangle,
@@ -12,10 +11,7 @@ import {
   Activity,
   Calculator,
   ArrowRight,
-  Menu,
-  X,
   MapPin,
-  GraduationCap,
   RefreshCw,
   Award,
   Mail,
@@ -32,7 +28,8 @@ import {
   Gauge,
   ClipboardCheck,
   Navigation,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Send
 } from 'lucide-react';
 import {
   HERO_TELEMETRY_TRUCKS,
@@ -42,81 +39,20 @@ import {
   SHIPMENT_DATABASE,
   REGULATIONS,
   CONTINGENCY_PROTOCOLS,
-  HUB_NETWORK,
   RoadShipment,
   ColdRangeSpec
 } from './data/pharmaData';
 import Ibuprofen3D from './components/Ibuprofen3D';
+import {
+  LangCode,
+  UI_COPY,
+  MedicamHeader,
+  MedicamFooter,
+  navigateSpa,
+} from './components/MedicamChrome';
 
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xvkkyjgo';
 const SHEETDB_ENDPOINT = 'https://sheetdb.io/api/v1/fst1vl3p3sehx';
-
-const UI_COPY = {
-  es: {
-    deskStatus: 'Centro Operativo Farmacéutico España activo',
-    operacionesLabel: 'Tráfico España:',
-    navServices: 'Servicios',
-    navCorridors: 'Rutas España',
-    navSpectrum: 'Cadena de Frío',
-    navFleet: 'Flota',
-    navQuote: 'Cotizador',
-    trackCta: 'Rastrear Camión',
-    heroEyebrow: 'medicam.cat · Red Oficial de Transporte Sanitario en España · ATP FRC & AEMPS',
-    heroTitle: 'ENTREGA DE MEDICAMENTOS HOSPITALARIOS EN CAMIÓN FRIGORÍFICO',
-    heroHighlight: 'Servicio Continuo Península y Baleares · -196 °C a +25 °C',
-    heroPrimaryCta: 'Cotizar Envío en Camión',
-    heroSecondaryCta: 'Rastrear Expedición',
-    academicNotice: 'Web Académica · Proyecto educativo sin actividad comercial real',
-  },
-  ca: {
-    deskStatus: 'Centre Operatiu Farmacèutic Espanya actiu',
-    operacionesLabel: 'Tràfic i Operacions:',
-    navServices: 'Serveis',
-    navCorridors: 'Rutes Espanya',
-    navSpectrum: 'Cadena de Fred',
-    navFleet: 'Flota',
-    navQuote: 'Cotitzador',
-    trackCta: 'Rastrejar Camió',
-    heroEyebrow: 'medicam.cat · Xarxa Oficial de Transport Sanitari a Espanya · ATP FRC & AEMPS',
-    heroTitle: 'LLIURAMENT DE MEDICAMENTS HOSPITALARIS EN CAMIÓ FRIGORÍFIC',
-    heroHighlight: 'Servei Continu Península i Balears · -196 °C a +25 °C',
-    heroPrimaryCta: 'Demanar Cotització',
-    heroSecondaryCta: 'Rastrejar Expedició',
-    academicNotice: 'Web Acadèmica · Projecte educatiu sense activitat comercial real',
-  },
-  en: {
-    deskStatus: 'Spain Pharmaceutical Operations Desk active',
-    operacionesLabel: 'Traffic Control:',
-    navServices: 'Services',
-    navCorridors: 'Spain Routes',
-    navSpectrum: 'Cold Chain',
-    navFleet: 'Fleet',
-    navQuote: 'Quote',
-    trackCta: 'Track Truck',
-    heroEyebrow: 'medicam.cat · Official Spanish Pharma Road Network · ATP FRC & AEMPS',
-    heroTitle: 'HOSPITAL MEDICATION DELIVERY BY REFRIGERATED PHARMA TRUCK',
-    heroHighlight: '24h Iberian & Balearic Coverage · -196 °C to +25 °C',
-    heroPrimaryCta: 'Request Road Quote',
-    heroSecondaryCta: 'Track Shipment',
-    academicNotice: 'Academic Website · Educational project (non-commercial)',
-  },
-};
-
-/* Emblema farmacéutico inspirado en la Copa de Higía y la Cruz de Farmacia */
-function PharmacyChaliceEmblem({ dark = false }: { dark?: boolean }) {
-  const strokeColor = dark ? '#FFFFFF' : '#14360E';
-  const accentColor = dark ? '#F5E626' : '#2E741B';
-  return (
-    <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-10 h-10 shrink-0">
-      <circle cx="22" cy="24" r="14" stroke={strokeColor} strokeWidth="2.3" />
-      <circle cx="22" cy="24" r="6" stroke={strokeColor} strokeWidth="2" />
-      <path d="M16 32V24C16 20.7 18.7 18 22 18C25.3 18 28 20.7 28 24V32" stroke={strokeColor} strokeWidth="2.1" strokeLinecap="round" />
-      <path d="M14.5 11.5H29.5C28.5 15.5 25.5 17.8 22 17.8C18.5 17.8 15.5 15.5 14.5 11.5Z" stroke={strokeColor} strokeWidth="2.1" strokeLinejoin="round" />
-      <path d="M22 11.5V6.5C22 4.8 23.6 3.8 25.4 4.3C27 4.7 27.6 6.2 26.8 7.6C25.9 9 23.2 9.4 22 11.5Z" stroke={accentColor} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="22" cy="24" r="2.2" fill={accentColor} />
-    </svg>
-  );
-}
 
 /* Separador clínico minimalista con traza verde farmacia */
 function MedicalPulseDivider() {
@@ -327,9 +263,16 @@ function ThermalStabilityChart({
   );
 }
 
-export default function App() {
-  const [lang, setLang] = useState<'es' | 'ca' | 'en'>('es');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+export default function App({
+  lang: controlledLang,
+  setLang: controlledSetLang,
+}: {
+  lang?: LangCode;
+  setLang?: (l: LangCode) => void;
+} = {}) {
+  const [internalLang, setInternalLang] = useState<LangCode>('es');
+  const lang = controlledLang ?? internalLang;
+  const setLang = controlledSetLang ?? setInternalLang;
 
   // 1. Telemetría Hero en tiempo real de unidades de camión
   const [heroTruckIdx, setHeroTruckIdx] = useState(0);
@@ -361,21 +304,15 @@ export default function App() {
   const filteredFleet =
     fleetFilter === 'todos' ? FLEET_ITEMS : FLEET_ITEMS.filter((f) => f.categoria === fleetFilter);
 
-  // 5. Rastreador Terrestre en Tiempo Real (Live Road Cold Chain Tracker)
-  const [trackingInput, setTrackingInput] = useState('MDC-2026-0841');
-  const [activeShipment, setActiveShipment] = useState<RoadShipment | null>(SHIPMENT_DATABASE['MDC-2026-0841']);
+  // 5. Rastreador Terrestre en Tiempo Real (Privado: sin códigos precargados ni sugeridos)
+  const [trackingInput, setTrackingInput] = useState('');
+  const [activeShipment, setActiveShipment] = useState<RoadShipment | null>(null);
   const [trackerError, setTrackerError] = useState<string | null>(null);
   const [trackerLoading, setTrackerLoading] = useState(false);
 
   const navigateToTracking = (code?: string) => {
     const target = code ? `/tracking?code=${encodeURIComponent(code)}` : '/tracking';
-    if (window.history?.pushState) {
-      window.history.pushState({}, '', target);
-      window.dispatchEvent(new PopStateEvent('popstate'));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      window.location.href = target;
-    }
+    navigateSpa(target);
   };
 
   const handleTrackShipment = async (codeOverride?: string) => {
@@ -383,7 +320,7 @@ export default function App() {
     if (codeOverride) setTrackingInput(codeOverride);
 
     if (!query) {
-      setTrackerError('Introduce un código de expedición válido (ej: MDC-2026-4542) para consultar la telemetría del camión.');
+      setTrackerError('Introduce tu código de expedición para consultar la telemetría del camión.');
       setActiveShipment(null);
       return;
     }
@@ -644,167 +581,11 @@ export default function App() {
     }
   };
 
-  // 7. Modal Legal
-  const [legalModal, setLegalModal] = useState<'gdp' | 'atp' | 'privacidad' | null>(null);
-
   const t = UI_COPY[lang];
 
   return (
     <div className="min-h-screen bg-[#F4F7F2] text-[#14360E] flex flex-col selection:bg-[#F5E626] selection:text-[#14360E]">
-      {/* ===================================================================== */}
-      {/* BARRA OPERATIVA SUPERIOR INSTITUCIONAL (VERDE BOSQUE + AMARILLO)       */}
-      {/* ===================================================================== */}
-      <div className="bg-[#173E0D] text-white border-b border-[#2E741B] text-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="inline-flex items-center gap-1.5 text-[#F5E626] font-semibold">
-              <HeartPulse className="w-3.5 h-3.5 text-[#F5E626]" />
-              {t.deskStatus}
-            </span>
-            <span aria-hidden="true" className="text-white/30 hidden sm:inline">|</span>
-            <a
-              href="mailto:operacions@medicam.cat"
-              className="inline-flex items-center gap-1.5 text-white/90 hover:text-[#F5E626] transition-colors font-mono"
-            >
-              <Mail className="w-3.5 h-3.5 text-[#A3E635]" />
-              <span>operacions@medicam.cat</span>
-            </a>
-            <span aria-hidden="true" className="text-white/30 hidden md:inline">|</span>
-            <a
-              href="tel:+34932458800"
-              className="hidden md:inline-flex items-center gap-1.5 text-white/90 hover:text-[#F5E626] transition-colors font-mono"
-            >
-              <Phone className="w-3.5 h-3.5 text-[#A3E635]" />
-              <span className="font-sans text-white/80">{t.operacionesLabel}</span>
-              <strong className="text-white">+34 932 45 88 00</strong>
-            </a>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="inline-flex items-center gap-1.5 text-[#F5E626] font-semibold">
-              <GraduationCap className="w-4 h-4 text-[#F5E626] shrink-0" />
-              <span>{t.academicNotice}</span>
-            </span>
-            <div className="flex items-center gap-1 bg-[#102C09] border border-[#2E741B] rounded-md p-0.5">
-              <Globe className="w-3.5 h-3.5 text-[#A3E635] ml-1.5 mr-0.5" />
-              {(['ca', 'es', 'en'] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  className={`px-2 py-0.5 text-[11px] font-bold uppercase rounded transition-colors cursor-pointer ${
-                    lang === code ? 'bg-[#F5E626] text-[#14360E]' : 'text-white/80 hover:text-white'
-                  }`}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ===================================================================== */}
-      {/* CABECERA BLANCA INSTITUCIONAL CON EMBLEMA COPA DE HIGÍA              */}
-      {/* ===================================================================== */}
-      <header className="sticky top-0 z-40 bg-white border-b-2 border-[#2E741B]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zona 1: Emblema Copa de Higía + Marca limpia */}
-          <a href="#inicio" className="flex items-center gap-3 whitespace-nowrap shrink-0">
-            <PharmacyChaliceEmblem />
-            <span className="text-xl font-extrabold tracking-tight text-[#14360E]">
-              MEDICAM
-            </span>
-          </a>
-
-          {/* Zona 2: Enlaces concisos */}
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-[#2E5426]">
-            <a href="#servicios" className="hover:text-[#2E741B] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              {t.navServices}
-            </a>
-            <a href="#corredores" className="hover:text-[#2E741B] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              {t.navCorridors}
-            </a>
-            <a href="#espectro" className="hover:text-[#2E741B] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              {t.navSpectrum}
-            </a>
-            <a href="#flota" className="hover:text-[#2E741B] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              {t.navFleet}
-            </a>
-            <a href="#cotizador" className="hover:text-[#2E741B] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-              {t.navQuote}
-            </a>
-            <a
-              href="/tracking"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToTracking();
-              }}
-              className="hover:text-[#2E741B] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 font-bold text-[#2E741B]"
-            >
-              /tracking
-            </a>
-          </nav>
-
-          {/* Zona 3: Botón Clave Verde Farmacia */}
-          <div className="flex items-center gap-3 shrink-0">
-            <a
-              href="/tracking"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateToTracking();
-              }}
-              className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2E741B] hover:bg-[#225814] text-white text-sm font-bold transition-colors whitespace-nowrap shrink-0"
-            >
-              <Cross className="w-4 h-4 text-[#F5E626]" />
-              {t.trackCta}
-            </a>
-
-            <button
-              type="button"
-              aria-label="Abrir menú"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg text-[#14360E] hover:bg-[#F4F7F2] cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Menú Móvil Desplegable */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-4 space-y-2">
-            {[
-              { href: '#servicios', label: t.navServices },
-              { href: '#corredores', label: t.navCorridors },
-              { href: '#espectro', label: t.navSpectrum },
-              { href: '#flota', label: t.navFleet },
-              { href: '#tracker', label: t.trackCta },
-              { href: '#cotizador', label: t.navQuote },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block px-3 py-2.5 rounded-lg text-sm font-semibold text-[#14360E] hover:bg-[#F4F7F2]"
-              >
-                {item.label}
-              </a>
-            ))}
-            <a
-              href="/tracking"
-              onClick={(e) => {
-                e.preventDefault();
-                setMobileMenuOpen(false);
-                navigateToTracking();
-              }}
-              className="block px-3 py-2.5 rounded-lg text-sm font-bold text-white bg-[#2E741B]"
-            >
-              Portal Tracking (/tracking)
-            </a>
-          </div>
-        )}
-      </header>
+      <MedicamHeader lang={lang} setLang={setLang} activeRoute="home" />
 
       <main className="flex-1">
         {/* ===================================================================== */}
@@ -866,7 +647,7 @@ export default function App() {
                 </div>
 
                 <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.08] text-balance">
-                  “{t.heroTitle}”
+                  {t.heroTitle}
                 </h1>
 
                 {/* Bloque destacado en Amarillo Lima Farmacéutico */}
@@ -1063,54 +844,76 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Tarjeta Bento 01 (Ancha 7 cols - Verde Farmacia Protagonista) */}
-              <article className="lg:col-span-7 bg-[#2E741B] text-white rounded-2xl p-8 flex flex-col justify-between border border-[#225814]">
-                <div>
-                  <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-mono font-semibold text-[#F5E626]">01 · Furgón Clínico Dedicado (Puerta a Farmacia)</span>
-                    <div className="w-11 h-11 rounded-xl bg-[#173E0D] border border-white/20 flex items-center justify-center">
-                      <Dna className="w-5 h-5 text-[#F5E626]" />
-                    </div>
-                  </div>
-                  <h3 className="text-2xl font-bold text-white leading-snug">
-                    Entrega Directa de Medicamentos Hospitalarios y Terapias Celulares
-                  </h3>
-                  <p className="mt-3 text-sm text-white/90 leading-relaxed max-w-xl">
-                    Vehículos exclusivos directos desde el laboratorio hasta el servicio de Farmacia Hospitalaria o Hematología (Vall d’Hebron, La Paz, La Fe, Virgen Macarena, Virgen del Rocío) con bancada antivibración y doble sonda PT100 para CAR-T y biológicos.
-                  </p>
+              {/* Tarjeta Bento 01 (Ancha 7 cols - Verde Farmacia Protagonista + Fotografía real) */}
+              <article className="lg:col-span-7 bg-[#2E741B] text-white rounded-2xl overflow-hidden flex flex-col justify-between border border-[#225814]">
+                <div className="h-56 bg-[#173E0D] relative overflow-hidden">
+                  <img
+                    src="/src/assets/images/cryogenic_pharma_van_1795107011558.jpg"
+                    alt="Furgón clínico farmacéutico MEDICAM operando envío directo refrigerado"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center brightness-[1.04] contrast-[1.05]"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#2E741B] to-transparent pointer-events-none" />
                 </div>
-                <div className="mt-8 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
-                  <span className="text-[#F5E626] inline-flex items-center gap-1.5 font-semibold">
-                    <Syringe className="w-4 h-4" />
-                    Salida inmediata desde BCN / MAD en &lt; 30 min
-                  </span>
-                  <a href="#cotizador" className="text-[#14360E] bg-[#F5E626] hover:bg-[#E5D618] px-4 py-2 rounded-lg font-sans font-extrabold transition-colors">
-                    Solicitar furgón directo →
-                  </a>
+                <div className="p-8 pt-5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-xs font-mono font-semibold text-[#F5E626]">01 · Furgón Clínico Dedicado (Puerta a Farmacia)</span>
+                      <div className="w-10 h-10 rounded-xl bg-[#173E0D] border border-white/20 flex items-center justify-center">
+                        <Dna className="w-5 h-5 text-[#F5E626]" />
+                      </div>
+                    </div>
+                    <h3 className="text-2xl font-bold text-white leading-snug">
+                      Entrega Directa de Medicamentos Hospitalarios y Terapias Celulares
+                    </h3>
+                    <p className="mt-3 text-sm text-white/90 leading-relaxed max-w-xl">
+                      Vehículos exclusivos directos desde el laboratorio hasta el servicio de Farmacia Hospitalaria o Hematología (Vall d’Hebron, La Paz, La Fe, Virgen Macarena, Virgen del Rocío) con bancada antivibración y doble sonda PT100 para CAR-T y biológicos.
+                    </p>
+                  </div>
+                  <div className="mt-7 pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+                    <span className="text-[#F5E626] inline-flex items-center gap-1.5 font-semibold">
+                      <Syringe className="w-4 h-4" />
+                      Salida inmediata desde BCN / MAD en &lt; 30 min
+                    </span>
+                    <a href="#cotizador" className="text-[#14360E] bg-[#F5E626] hover:bg-[#E5D618] px-4 py-2 rounded-lg font-sans font-extrabold transition-colors">
+                      Solicitar furgón directo →
+                    </a>
+                  </div>
                 </div>
               </article>
 
-              {/* Tarjeta Bento 02 (5 cols - Blanco Clínico) */}
-              <article className="lg:col-span-5 bg-[#F4F7F2] rounded-2xl border border-[#2E741B]/20 p-8 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-mono font-bold text-[#2E741B]">02 · Tráileres Bi-Temperatura FRC</span>
-                    <div className="w-11 h-11 rounded-xl bg-white border border-[#2E741B]/25 flex items-center justify-center">
-                      <Pill className="w-5 h-5 text-[#2E741B]" />
-                    </div>
-                  </div>
-                  <h3 className="text-xl font-bold text-[#14360E]">
-                    Líneas Diarias Bi-Zona por Toda la Península y Baleares
-                  </h3>
-                  <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                    Camiones frigoríficos de 18 t y 33 palés con mamparo isotermo divisor para transportar en el mismo viaje vacunas congeladas (-20 °C) y fármacos refrigerados (+2/+8 °C), más enlace Ro-Ro 380V a Palma.
-                  </p>
+              {/* Tarjeta Bento 02 (5 cols - Fotografía real + Muelle Clínico) */}
+              <article className="lg:col-span-5 bg-[#F4F7F2] rounded-2xl border border-[#2E741B]/20 overflow-hidden flex flex-col justify-between">
+                <div className="h-56 bg-slate-100 relative overflow-hidden">
+                  <img
+                    src="/src/assets/images/pharma_warehouse_dock_1795107011901.jpg"
+                    alt="Muelle climatizado farmacéutico con tráileres frigoríficos ATP Clase FRC"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center brightness-[1.03] contrast-[1.06]"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/25 to-transparent pointer-events-none" />
                 </div>
-                <div className="mt-8 pt-5 border-t border-[#2E741B]/15 flex items-center justify-between text-xs text-slate-600 font-mono">
-                  <span>ATP Clase FRC · Doble evaporador</span>
-                  <a href="#espectro" className="text-[#2E741B] font-sans font-bold hover:underline">
-                    Ver rangos →
-                  </a>
+                <div className="p-7 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-xs font-mono font-bold text-[#2E741B]">02 · Tráileres Bi-Temperatura FRC</span>
+                      <div className="w-10 h-10 rounded-xl bg-white border border-[#2E741B]/25 flex items-center justify-center">
+                        <Pill className="w-5 h-5 text-[#2E741B]" />
+                      </div>
+                    </div>
+                    <h3 className="text-xl font-bold text-[#14360E]">
+                      Líneas Diarias Bi-Zona por Toda la Península y Baleares
+                    </h3>
+                    <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+                      Camiones frigoríficos de 18 t y 33 palés con mamparo isotermo divisor para transportar en el mismo viaje vacunas congeladas (-20 °C) y fármacos refrigerados (+2/+8 °C), más enlace Ro-Ro 380V a Palma.
+                    </p>
+                  </div>
+                  <div className="mt-7 pt-4 border-t border-[#2E741B]/15 flex items-center justify-between text-xs text-slate-600 font-mono">
+                    <span>ATP Clase FRC · Doble evaporador</span>
+                    <a href="#espectro" className="text-[#2E741B] font-sans font-bold hover:underline">
+                      Ver rangos →
+                    </a>
+                  </div>
                 </div>
               </article>
 
@@ -1145,39 +948,50 @@ export default function App() {
                 </div>
               </article>
 
-              {/* Tarjeta Bento 04 (Ancha 7 cols - Validación Médica AEMPS) */}
-              <article className="lg:col-span-7 bg-[#F4F7F2] rounded-2xl border border-[#2E741B]/20 p-8 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-6">
-                    <span className="text-xs font-mono font-bold text-[#2E741B]">04 · Auditoría Clínica &amp; Bioseguridad</span>
-                    <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-xl bg-white border border-[#2E741B]/25 flex items-center justify-center">
-                        <Microscope className="w-5 h-5 text-[#2E741B]" />
-                      </div>
-                      <div className="w-10 h-10 rounded-xl bg-[#2E741B] flex items-center justify-center">
-                        <ShieldPlus className="w-5 h-5 text-[#F5E626]" />
+              {/* Tarjeta Bento 04 (Ancha 7 cols - Validación Médica AEMPS + Fotografía QA) */}
+              <article className="lg:col-span-7 bg-[#F4F7F2] rounded-2xl border border-[#2E741B]/20 overflow-hidden flex flex-col justify-between">
+                <div className="h-56 bg-slate-100 relative overflow-hidden">
+                  <img
+                    src="/src/assets/images/pharma_cold_qa_1795107012515.jpg"
+                    alt="Auditoría clínica y control de temperatura de cadena de frío farmacéutica EN 12830"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center brightness-[1.03] contrast-[1.06]"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/25 to-transparent pointer-events-none" />
+                </div>
+                <div className="p-8 pt-6 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-xs font-mono font-bold text-[#2E741B]">04 · Auditoría Clínica &amp; Bioseguridad</span>
+                      <div className="flex items-center gap-2">
+                        <div className="w-10 h-10 rounded-xl bg-white border border-[#2E741B]/25 flex items-center justify-center">
+                          <Microscope className="w-5 h-5 text-[#2E741B]" />
+                        </div>
+                        <div className="w-10 h-10 rounded-xl bg-[#2E741B] flex items-center justify-center">
+                          <ShieldPlus className="w-5 h-5 text-[#F5E626]" />
+                        </div>
                       </div>
                     </div>
+                    <h3 className="text-2xl font-bold text-[#14360E]">
+                      Mapeo Térmico 3D, Termógrafos EN 12830 y Supervisión QP
+                    </h3>
+                    <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+                      Cada caja frigorífica cuenta con cualificación IQ/OQ/PQ en verano e invierno español, precintos electrónicos TAPA TSR-1 contra robo y registro de temperatura inmutable validado por nuestra Persona Cualificada (QP) conforme a la AEMPS.
+                    </p>
                   </div>
-                  <h3 className="text-2xl font-bold text-[#14360E]">
-                    Mapeo Térmico 3D, Termógrafos EN 12830 y Supervisión QP
-                  </h3>
-                  <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                    Cada caja frigorífica cuenta con cualificación IQ/OQ/PQ en verano e invierno español, precintos electrónicos TAPA TSR-1 contra robo y registro de temperatura inmutable validado por nuestra Persona Cualificada (QP) conforme a la AEMPS.
-                  </p>
-                </div>
-                <div className="mt-8 pt-5 border-t border-[#2E741B]/15 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div className="p-3 rounded-lg bg-white border border-[#2E741B]/20">
-                    <span className="text-slate-500 block">Calibración Sondas</span>
-                    <strong className="text-[#14360E] font-mono">UNE-EN 12830 (Anual)</strong>
-                  </div>
-                  <div className="p-3 rounded-lg bg-white border border-[#2E741B]/20">
-                    <span className="text-slate-500 block">Seguridad en Ruta</span>
-                    <strong className="text-[#2E741B] font-mono">Nivel TAPA TSR-1</strong>
-                  </div>
-                  <div className="p-3 rounded-lg bg-white border border-[#2E741B]/20">
-                    <span className="text-slate-500 block">Certificado Lote</span>
-                    <strong className="text-[#14360E] font-mono">Curva PDF a la Entrega</strong>
+                  <div className="mt-7 pt-5 border-t border-[#2E741B]/15 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div className="p-3 rounded-lg bg-white border border-[#2E741B]/20">
+                      <span className="text-slate-500 block">Calibración Sondas</span>
+                      <strong className="text-[#14360E] font-mono">UNE-EN 12830 (Anual)</strong>
+                    </div>
+                    <div className="p-3 rounded-lg bg-white border border-[#2E741B]/20">
+                      <span className="text-slate-500 block">Seguridad en Ruta</span>
+                      <strong className="text-[#2E741B] font-mono">Nivel TAPA TSR-1</strong>
+                    </div>
+                    <div className="p-3 rounded-lg bg-white border border-[#2E741B]/20">
+                      <span className="text-slate-500 block">Certificado Lote</span>
+                      <strong className="text-[#14360E] font-mono">Curva PDF a la Entrega</strong>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -1675,7 +1489,7 @@ export default function App() {
                     type="text"
                     value={trackingInput}
                     onChange={(e) => setTrackingInput(e.target.value)}
-                    placeholder="Introduce código de expedición (ej: MDC-2026-0841)..."
+                    placeholder="Introduce tu código de expedición..."
                     className="w-full pl-11 pr-4 py-3 rounded-lg bg-[#215314] border border-white/25 text-white font-mono text-sm placeholder:text-white/60 focus:outline-none focus:ring-2 focus:ring-[#F5E626]"
                   />
                 </div>
@@ -1698,23 +1512,10 @@ export default function App() {
                 </button>
               </form>
 
-              <div className="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-white/85">Expediciones en ruta (España):</span>
-                {['MDC-2026-4542', ...Object.keys(SHIPMENT_DATABASE)].map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => handleTrackShipment(code)}
-                    className={`px-2.5 py-1 rounded font-mono transition-colors cursor-pointer ${
-                      activeShipment?.codigo === code
-                        ? 'bg-[#F5E626] text-[#14360E] font-extrabold'
-                        : 'bg-[#215314] text-white border border-white/25 hover:border-[#F5E626]'
-                    }`}
-                  >
-                    {code}
-                  </button>
-                ))}
-              </div>
+              <p className="mt-3 text-xs text-white/75 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#F5E626] shrink-0" />
+                Consulta confidencial: introduce el código privado de tu expedición para visualizar exclusivamente su telemetría.
+              </p>
             </div>
 
             {trackerError && (
@@ -2209,142 +2010,157 @@ export default function App() {
             </div>
           </div>
         </section>
+        {/* ===================================================================== */}
+        {/* SECCIÓN DE CONTACTO CON FORMSPREE                                     */}
+        {/* ===================================================================== */}
+        <section id="contacto" className="py-20 bg-[#F4F7F2] border-b border-slate-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+              <div className="lg:col-span-5 space-y-6">
+                <div>
+                  <div className="inline-flex items-center gap-2 text-xs font-bold text-[#2E741B] uppercase tracking-wider">
+                    <Mail className="w-4 h-4" />
+                    Atención Farmacéutica Especializada
+                  </div>
+                  <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#14360E]">
+                    Contacta con nuestro equipo de operaciones
+                  </h2>
+                  <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                    ¿Tienes dudas sobre rutas ATP FRC, auditorías GDP o requisitos térmicos para envíos hospitalarios? Envíanos tu consulta directamente a través del formulario.
+                  </p>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-[#2E741B]/20 p-6 space-y-4 text-xs">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-[#2E741B]/10 text-[#2E741B] flex items-center justify-center shrink-0">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block font-semibold">Buzón General y Académico</span>
+                      <a href="mailto:info@medicam.cat" className="font-mono font-bold text-sm text-[#14360E] hover:text-[#2E741B]">
+                        info@medicam.cat
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-[#2E741B]/10 text-[#2E741B] flex items-center justify-center shrink-0">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block font-semibold">Centro Operativo España 24h</span>
+                      <strong className="font-mono text-sm text-[#14360E]">+34 932 45 88 00</strong>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-[#2E741B]/10 text-[#2E741B] flex items-center justify-center shrink-0">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block font-semibold">Plataformas Centrales</span>
+                      <p className="text-slate-700 font-medium mt-0.5">
+                        Barcelona ZAL Pharma &middot; Madrid Hub Sanitario
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 bg-white rounded-2xl border border-[#2E741B]/25 p-6 sm:p-8 shadow-sm">
+                <form
+                  action="https://formspree.io/f/TU_ID_DE_FORMSPREE"
+                  method="POST"
+                  className="space-y-5"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="contact-nombre" className="block text-xs font-bold text-[#14360E] mb-1.5">
+                        Nombre completo
+                      </label>
+                      <input
+                        id="contact-nombre"
+                        type="text"
+                        name="nombre"
+                        required
+                        placeholder="Dra. Laura Martínez / Hospital"
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-[#F4F7F2]/60 text-sm text-[#14360E] focus:bg-white focus:ring-2 focus:ring-[#2E741B] focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="contact-email" className="block text-xs font-bold text-[#14360E] mb-1.5">
+                        Correo electrónico
+                      </label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        name="email"
+                        required
+                        placeholder="nombre@centrohospitalario.es"
+                        className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-[#F4F7F2]/60 text-sm text-[#14360E] focus:bg-white focus:ring-2 focus:ring-[#2E741B] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="contact-asunto" className="block text-xs font-bold text-[#14360E] mb-1.5">
+                      Asunto / Tipo de consulta
+                    </label>
+                    <select
+                      id="contact-asunto"
+                      name="asunto"
+                      required
+                      defaultValue="Presupuesto y rutas refrigeradas en España"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-[#F4F7F2]/60 text-sm text-[#14360E] focus:bg-white focus:ring-2 focus:ring-[#2E741B] focus:outline-none"
+                    >
+                      <option value="Presupuesto y rutas refrigeradas en España">
+                        Presupuesto y rutas refrigeradas en España
+                      </option>
+                      <option value="Transporte hospitalario urgente (Furgón Clínico)">
+                        Transporte hospitalario urgente (Furgón Clínico)
+                      </option>
+                      <option value="Auditoría de calidad GDP / Certificados EN 12830">
+                        Auditoría de calidad GDP / Certificados EN 12830
+                      </option>
+                      <option value="Consulta sobre seguimiento de expedición">
+                        Consulta sobre seguimiento de expedición
+                      </option>
+                      <option value="Consulta académica / Información general">
+                        Consulta académica / Información general
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="contact-mensaje" className="block text-xs font-bold text-[#14360E] mb-1.5">
+                      Mensaje
+                    </label>
+                    <textarea
+                      id="contact-mensaje"
+                      name="mensaje"
+                      rows={4}
+                      required
+                      placeholder="Detalla tu consulta, requisitos térmicos, ruta o código de expedición..."
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-[#F4F7F2]/60 text-sm text-[#14360E] focus:bg-white focus:ring-2 focus:ring-[#2E741B] focus:outline-none resize-y"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full sm:w-auto px-7 py-3.5 rounded-lg bg-[#2E741B] hover:bg-[#225814] text-white font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                  >
+                    <Send className="w-4 h-4 text-[#F5E626]" />
+                    <span>Enviar consulta</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
-      {/* ===================================================================== */}
-      {/* FOOTER CORPORATIVO (DOMINIO MEDICAM.CAT + BUZONES OFICIALES)          */}
-      {/* ===================================================================== */}
-      <footer className="bg-[#173E0D] text-white/90 text-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/15">
-            {/* Marca, Dominio y Estructura de Correos Profesionales */}
-            <div className="md:col-span-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <PharmacyChaliceEmblem dark />
-                <span className="text-xl font-extrabold text-white tracking-tight">MEDICAM</span>
-                <span className="text-xs font-mono text-[#F5E626] ml-1 font-bold">medicam.cat</span>
-              </div>
-              <p className="text-xs text-white/80 leading-relaxed">
-                Operador español de transporte en camión frigorífico ATP Clase FRC especializado exclusivamente en logística farmacéutica y hospitalaria en toda España.
-              </p>
-
-              {/* Estructura de Correos Profesionales @medicam.cat */}
-              <div className="pt-2 space-y-2 text-xs font-mono bg-[#215314] p-4 rounded-xl border border-white/15">
-                <div className="text-white flex items-center justify-between gap-2">
-                  <span className="font-sans text-white/80">Atención General:</span>
-                  <a href="mailto:info@medicam.cat" className="text-[#F5E626] hover:underline">info@medicam.cat</a>
-                </div>
-                <div className="text-white flex items-center justify-between gap-2">
-                  <span className="font-sans text-white/80">Operaciones y Tráfico:</span>
-                  <a href="mailto:operacions@medicam.cat" className="text-[#F5E626] hover:underline">operacions@medicam.cat</a>
-                </div>
-                <div className="text-white flex items-center justify-between gap-2">
-                  <span className="font-sans text-white/80">Cotizaciones y Ventas:</span>
-                  <a href="mailto:comercial@medicam.cat" className="text-[#A3E635] hover:underline">comercial@medicam.cat</a>
-                </div>
-                <div className="pt-2 border-t border-white/15 flex items-center justify-between gap-2">
-                  <span className="font-sans text-white/80">Teléfono Central:</span>
-                  <strong className="text-white">+34 932 45 88 00</strong>
-                </div>
-              </div>
-            </div>
-
-            {/* Red de Corredores Terrestres en España */}
-            <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-6">
-              {HUB_NETWORK.map((hub) => (
-                <div key={hub.region}>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-white mb-2 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#F5E626]" />
-                    {hub.region}
-                  </h4>
-                  <p className="text-xs font-mono text-[#F5E626] mb-1.5">{hub.ciudades}</p>
-                  <p className="text-xs text-white/80 leading-relaxed">{hub.detalle}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/75">
-            <div className="flex flex-wrap items-center gap-3">
-              <span>&copy; 2026 MEDICAM (medicam.cat).</span>
-              <span aria-hidden="true">·</span>
-              <strong className="text-[#F5E626]">{t.academicNotice}</strong>
-              <span aria-hidden="true">·</span>
-              <span>Transporte Farmacéutico España · ATP FRC · AEMPS · EU GDP</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-5">
-              <a
-                href="/tracking"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigateToTracking();
-                }}
-                className="font-mono font-bold text-[#F5E626] hover:underline"
-              >
-                Portal /tracking
-              </a>
-              <button type="button" onClick={() => setLegalModal('gdp')} className="hover:text-[#F5E626] transition-colors cursor-pointer">
-                Manual Calidad GDP
-              </button>
-              <button type="button" onClick={() => setLegalModal('atp')} className="hover:text-[#F5E626] transition-colors cursor-pointer">
-                Condiciones Transporte ATP FRC
-              </button>
-              <button type="button" onClick={() => setLegalModal('privacidad')} className="hover:text-[#F5E626] transition-colors cursor-pointer">
-                Privacidad y EN 12830
-              </button>
-            </div>
-          </div>
-        </div>
-      </footer>
-
-      {/* Modal Legal */}
-      {legalModal && (
-        <div className="fixed inset-0 z-50 bg-[#173E0D]/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-[#2E741B]/30 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h3 className="text-base font-bold text-[#14360E]">
-                {legalModal === 'gdp' && 'Manual de Calidad GDP Carretera (AEMPS / 2013/C 343/01)'}
-                {legalModal === 'atp' && 'Condiciones Generales de Transporte Terrestre ATP FRC'}
-                {legalModal === 'privacidad' && 'Protección de Datos y Trazabilidad UNE-EN 12830'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="py-4 text-xs text-slate-600 space-y-3 leading-relaxed">
-              {legalModal === 'gdp' && (
-                <p>
-                  Toda la flota de camiones frigoríficos de MEDICAM (medicam.cat) dentro de España cumple las directrices europeas y nacionales de Buenas Prácticas de Distribución de medicamentos supervisadas por la AEMPS y nuestra Persona Cualificada (QP).
-                </p>
-              )}
-              {legalModal === 'atp' && (
-                <p>
-                  Los transportes nacionales por carretera de MEDICAM operan bajo Acuerdo ATP Clase FRC, Ley de Ordenación de los Transportes Terrestres (LOTT) y estándar de seguridad antirrobo TAPA TSR-1. Tráfico: operacions@medicam.cat.
-                </p>
-              )}
-              {legalModal === 'privacidad' && (
-                <p>
-                  Los registros telemétricos de temperatura y eventos de custodia electrónica se conservan con firma digital conforme a UNE-EN 12830, Anexo 11 y LOPDGDD / RGPD. Contacto general: info@medicam.cat.
-                </p>
-              )}
-            </div>
-            <div className="pt-3 border-t border-slate-100 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                className="px-4 py-2 rounded-lg bg-[#2E741B] hover:bg-[#225814] text-white text-xs font-bold cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MedicamFooter lang={lang} />
     </div>
   );
 }
