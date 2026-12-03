@@ -50,6 +50,11 @@ import {
   MedicamFooter,
   navigateSpa,
 } from './components/MedicamChrome';
+import heroPharmaTruckImg from './assets/images/hero_pharma_truck_spain_1795018963010.jpg';
+import cryogenicPharmaVanImg from './assets/images/cryogenic_pharma_van_1795107011558.jpg';
+import pharmaWarehouseDockImg from './assets/images/pharma_warehouse_dock_1795107011901.jpg';
+import fleetClinicalVanImg from './assets/images/fleet_clinical_delivery_van_1795018963295.jpg';
+import pharmaColdQaImg from './assets/images/pharma_cold_qa_1795107012515.jpg';
 
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xvkkyjgo';
 const SHEETDB_ENDPOINT = 'https://sheetdb.io/api/v1/fst1vl3p3sehx';
@@ -595,7 +600,7 @@ export default function App({
           {/* Fotografía nítida de camión frigorífico a todo color con gradiente equilibrado */}
           <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
             <img
-              src="/src/assets/images/hero_pharma_truck_spain_1795018963010.jpg"
+              src={heroPharmaTruckImg}
               alt="Camión frigorífico farmacéutico de MEDICAM circulando por autovía española"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover object-right brightness-110 contrast-105 saturate-115 opacity-55"
@@ -848,7 +853,7 @@ export default function App({
               <article className="lg:col-span-7 bg-[#2E741B] text-white rounded-2xl overflow-hidden flex flex-col justify-between border border-[#225814]">
                 <div className="h-56 bg-[#173E0D] relative overflow-hidden">
                   <img
-                    src="/src/assets/images/cryogenic_pharma_van_1795107011558.jpg"
+                    src={cryogenicPharmaVanImg}
                     alt="Furgón clínico farmacéutico MEDICAM operando envío directo refrigerado"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center brightness-[1.04] contrast-[1.05]"
@@ -886,7 +891,7 @@ export default function App({
               <article className="lg:col-span-5 bg-[#F4F7F2] rounded-2xl border border-[#2E741B]/20 overflow-hidden flex flex-col justify-between">
                 <div className="h-56 bg-slate-100 relative overflow-hidden">
                   <img
-                    src="/src/assets/images/pharma_warehouse_dock_1795107011901.jpg"
+                    src={pharmaWarehouseDockImg}
                     alt="Muelle climatizado farmacéutico con tráileres frigoríficos ATP Clase FRC"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center brightness-[1.03] contrast-[1.06]"
@@ -921,7 +926,7 @@ export default function App({
               <article className="lg:col-span-5 bg-[#F4F7F2] rounded-2xl border border-[#2E741B]/20 overflow-hidden flex flex-col">
                 <div className="h-56 bg-slate-100 relative overflow-hidden">
                   <img
-                    src="/src/assets/images/fleet_clinical_delivery_van_1795018963295.jpg"
+                    src={fleetClinicalVanImg}
                     alt="Furgón clínico y camión farmacéutico MEDICAM entregando medicamentos en hospital universitario español"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center brightness-[1.03] contrast-[1.06] saturate-[1.08]"
@@ -952,7 +957,7 @@ export default function App({
               <article className="lg:col-span-7 bg-[#F4F7F2] rounded-2xl border border-[#2E741B]/20 overflow-hidden flex flex-col justify-between">
                 <div className="h-56 bg-slate-100 relative overflow-hidden">
                   <img
-                    src="/src/assets/images/pharma_cold_qa_1795107012515.jpg"
+                    src={pharmaColdQaImg}
                     alt="Auditoría clínica y control de temperatura de cadena de frío farmacéutica EN 12830"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center brightness-[1.03] contrast-[1.06]"

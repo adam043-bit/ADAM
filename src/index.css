@@ -35,10 +35,14 @@
 netlify-drawer,
 #netlify-drawer,
 [data-netlify-drawer],
-div[class*="netlify-drawer"],
+[data-netlify],
+div[class*="netlify"],
+button[class*="netlify"],
 iframe[src*="netlify"],
-div[class*="feedback"],
-[id*="netlify"] {
+a[href*="netlify.com"],
+a[href*="netlify.app"],
+[id*="netlify"],
+div[class*="feedback"] {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;

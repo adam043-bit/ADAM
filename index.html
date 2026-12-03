@@ -12,9 +12,101 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      netlify-drawer,
+      #netlify-drawer,
+      [data-netlify-drawer],
+      [data-netlify],
+      div[class*="netlify"],
+      iframe[src*="netlify"],
+      a[href*="netlify.com"],
+      a[href*="netlify.app"],
+      [id*="netlify"] {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        height: 0 !important;
+        width: 0 !important;
+        overflow: hidden !important;
+      }
+    </style>
   </head>
   <body class="bg-[#F4F7F2] text-[#14360E] antialiased font-sans">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      (function () {
+        var SELECTORS = [
+          'netlify-drawer',
+          '#netlify-drawer',
+          '[data-netlify-drawer]',
+          '[data-netlify]',
+          'div[class*="netlify" i]',
+          'aside[class*="netlify" i]',
+          'section[class*="netlify" i]',
+          'iframe[src*="netlify" i]',
+          'a[href*="netlify.com" i]',
+          'a[href*="netlify.app" i]',
+          'script[src*="netlify" i]',
+          '[id*="netlify" i]',
+          '[aria-label*="Netlify" i]',
+          '[title*="Netlify" i]'
+        ].join(',');
+
+        function isAppNode(el) {
+          var root = document.getElementById('root');
+          return !el || el === document.body || el === document.documentElement || (root && (el === root || el.contains(root)));
+        }
+
+        function purgeNetlifyNodes() {
+          try {
+            var matches = document.querySelectorAll(SELECTORS);
+            for (var i = 0; i < matches.length; i++) {
+              if (!isAppNode(matches[i])) {
+                matches[i].remove();
+              }
+            }
+
+            if (document.body) {
+              var bodyChildren = document.body.children;
+              for (var j = bodyChildren.length - 1; j >= 0; j--) {
+                var child = bodyChildren[j];
+                if (isAppNode(child)) continue;
+                var tag = (child.tagName || '').toLowerCase();
+                var text = (child.textContent || '').trim().toLowerCase();
+                if (
+                  tag.indexOf('netlify') !== -1 ||
+                  text.indexOf('powered by netlify') !== -1 ||
+                  (child.shadowRoot && /netlify/i.test(child.shadowRoot.innerHTML || ''))
+                ) {
+                  child.remove();
+                }
+              }
+            }
+          } catch (_) {
+            // Silencioso para no interferir con la aplicación
+          }
+        }
+
+        purgeNetlifyNodes();
+        document.addEventListener('DOMContentLoaded', purgeNetlifyNodes);
+        window.addEventListener('load', purgeNetlifyNodes);
+
+        if (typeof MutationObserver !== 'undefined') {
+          var observer = new MutationObserver(function () {
+            purgeNetlifyNodes();
+          });
+          observer.observe(document.documentElement, { childList: true, subtree: true });
+        }
+
+        var checks = 0;
+        var timer = setInterval(function () {
+          purgeNetlifyNodes();
+          checks++;
+          if (checks >= 20) clearInterval(timer);
+        }, 500);
+      })();
+    </script>
   </body>
 </html>
