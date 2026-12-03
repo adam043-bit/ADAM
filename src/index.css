@@ -30,3 +30,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Amagar i bloquejar completament qualsevol insígnia, anunci o drawer injectat per Netlify */
+netlify-drawer,
+#netlify-drawer,
+[data-netlify-drawer],
+div[class*="netlify-drawer"],
+iframe[src*="netlify"],
+div[class*="feedback"],
+[id*="netlify"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  width: 0 !important;
+  overflow: hidden !important;
+}
+
