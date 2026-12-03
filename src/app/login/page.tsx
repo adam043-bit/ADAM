@@ -78,7 +78,16 @@ export default function LoginPage({
       const response = await fetch(`${SHEETDB_USERS_URL}&_nc=${Date.now()}`, {
         cache: 'no-store',
       });
-      const data = await response.json();
+      let data = await response.json();
+
+      // Fallback suau per si la pestanya a Google Sheets comença amb majúscula ("Usuaris")
+      if (!Array.isArray(data)) {
+        const fallbackRes = await fetch(
+          `https://sheetdb.io/api/v1/fst1vl3p3sehx?sheet=Usuaris&_nc=${Date.now()}`,
+          { cache: 'no-store' }
+        );
+        data = await fallbackRes.json();
+      }
 
       if (!Array.isArray(data)) {
         setError('Dades incorrectes');
@@ -86,7 +95,18 @@ export default function LoginPage({
       }
 
       const matchedRow = data.find((row: Record<string, unknown>) => {
-        const rowUser = getRowField(row, 'usuari', 'usuario', 'user', 'username', 'nom', 'email');
+        const rowUser = getRowField(
+          row,
+          'usuari',
+          'usuario',
+          'user',
+          'username',
+          'nom_usuari',
+          'id_usuari',
+          'nom',
+          'name',
+          'email'
+        );
         const rowPass = getRowField(row, 'contrasenya', 'contraseña', 'password', 'pass', 'clau');
         return (
           rowUser.toLowerCase() === cleanUser.toLowerCase() &&
@@ -100,7 +120,7 @@ export default function LoginPage({
       }
 
       const resolvedUser =
-        getRowField(matchedRow, 'usuari', 'usuario', 'user', 'username', 'nom') || cleanUser;
+        getRowField(matchedRow, 'usuari', 'usuario', 'user', 'username', 'nom_usuari', 'nom', 'name') || cleanUser;
       const resolvedEmpresa =
         getRowField(
           matchedRow,
