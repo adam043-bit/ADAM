@@ -1,0 +1,51 @@
+{
+  "entities": {
+    "AuthorizedClientSession": {
+      "title": "Authorized Client Session",
+      "description": "Metadata for an authenticated MEDICAM intranet user verified against the corporate Google Sheets directory.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "codiClient": {
+          "type": "string",
+          "description": "Internal MEDICAM client code linked from Google Sheets (e.g., ID_245).",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "nom": {
+          "type": "string",
+          "description": "Display name of the authorized user.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "autoritzat": {
+          "type": "string",
+          "enum": ["SI", "NO"],
+          "description": "Authorization status from SheetDB."
+        }
+      },
+      "required": ["uid", "email", "codiClient", "autoritzat"]
+    }
+  },
+  "firestore": {
+    "/client_sessions/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AuthorizedClientSession"
+      },
+      "description": "Strictly owner-isolated session audit records keyed by Firebase Auth UID."
+    }
+  }
+}

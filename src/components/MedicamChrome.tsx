@@ -191,7 +191,7 @@ export function MedicamHeader({ lang, setLang, activeRoute = 'home' }: HeaderPro
   };
 
   const authBtnLabel = session
-    ? session.usuari
+    ? session.codiClient || session.nom || session.usuari
     : lang === 'en'
       ? 'Login'
       : 'Entrar';

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   User,
   Building2,
@@ -20,6 +21,8 @@ import {
   X,
   BriefcaseMedical,
   AlertCircle,
+  KeyRound,
+  Mail,
 } from 'lucide-react';
 import {
   LangCode,
@@ -29,9 +32,12 @@ import {
 } from '../../components/MedicamChrome';
 import {
   getAuthSession,
+  saveAuthSession,
   clearAuthSession,
+  verifyGoogleUserInSheetDB,
   MedicamUserSession,
 } from '../../utils/authSession';
+import { auth } from '../../firebase';
 
 const SHEETDB_BASE_URL = 'https://sheetdb.io/api/v1/fst1vl3p3sehx';
 const SHEETDB_FULL2_URL = `${SHEETDB_BASE_URL}?sheet=Full%202`;
@@ -58,6 +64,10 @@ export default function DashboardPage({
   const setLang = controlledSetLang ?? setInternalLang;
 
   const [session, setSession] = useState<MedicamUserSession | null>(() => getAuthSession());
+  const [accessConfirmed, setAccessConfirmed] = useState<boolean>(() => {
+    const initial = getAuthSession();
+    return Boolean(initial && initial.authProvider !== 'google');
+  });
   const [activeSheetParam, setActiveSheetParam] = useState<'Full 2' | null>(null);
   const [shipments, setShipments] = useState<ShipmentRecord[]>([]);
   const [loadingShipments, setLoadingShipments] = useState(false);
@@ -87,15 +97,64 @@ export default function DashboardPage({
     eta: '8h trànsit carretera',
   });
 
-  // Protecció estricta immediata: si NO existeix medicam_user al localStorage, redirigeix a /login sense mostrar res
+  // Protecció estricta immediata: si NO existeix medicam_user al localStorage, redirigeix a /login sense mostrar res.
+  // Si és sessió de Google, confirma abans amb Firebase Auth + SheetDB que autoritzat === 'SI'.
   useLayoutEffect(() => {
     const active = getAuthSession();
-    if (!active || !active.usuari) {
+    if (!active || (!active.usuari && !active.email)) {
       setSession(null);
+      setAccessConfirmed(false);
       navigateSpa('/login');
       return;
     }
     setSession(active);
+
+    if (active.authProvider !== 'google') {
+      setAccessConfirmed(true);
+      return;
+    }
+
+    let cancelled = false;
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (cancelled) return;
+      if (!firebaseUser || !firebaseUser.email) {
+        clearAuthSession();
+        setSession(null);
+        setAccessConfirmed(false);
+        navigateSpa('/login');
+        return;
+      }
+
+      const verification = await verifyGoogleUserInSheetDB({
+        email: firebaseUser.email,
+        displayName: firebaseUser.displayName,
+        uid: firebaseUser.uid,
+      });
+
+      if (cancelled) return;
+
+      if (!verification.authorized || !verification.session) {
+        try {
+          await signOut(auth);
+        } catch {
+          // Ignorar error de tancament
+        }
+        clearAuthSession();
+        setSession(null);
+        setAccessConfirmed(false);
+        navigateSpa('/login');
+        return;
+      }
+
+      saveAuthSession(verification.session);
+      setSession(verification.session);
+      setAccessConfirmed(true);
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   const roleLower = (session?.rol || 'client').trim().toLowerCase();
@@ -170,11 +229,16 @@ export default function DashboardPage({
   };
 
   useEffect(() => {
-    if (!session) return;
+    if (!session || !accessConfirmed) return;
     loadShipments(session, isStaff);
-  }, [session, isStaff]);
+  }, [session, accessConfirmed, isStaff]);
 
-  const handleSortir = () => {
+  const handleSortir = async () => {
+    try {
+      await signOut(auth);
+    } catch {
+      // Ignorar si no hi havia sessió de Firebase activa
+    }
     clearAuthSession();
     navigateSpa('/login');
   };
@@ -314,6 +378,22 @@ export default function DashboardPage({
     return null;
   }
 
+  // No mostris res de la pantalla interna fins que la validació amb Firebase + Excel sigui confirmada
+  if (!accessConfirmed) {
+    return (
+      <div className="min-h-screen bg-[#F4F7F2] text-[#14360E] flex flex-col justify-between selection:bg-[#F5E626] selection:text-[#14360E]">
+        <MedicamHeader lang={lang} setLang={setLang} activeRoute="dashboard" />
+        <main className="flex-1 flex items-center justify-center px-4 py-16">
+          <div className="bg-white rounded-2xl border border-[#2E741B]/25 shadow-md px-7 py-6 flex items-center gap-3 text-sm font-bold text-[#14360E]">
+            <RefreshCw className="w-5 h-5 animate-spin text-[#2E741B] shrink-0" />
+            <span>Verificant l&apos;autorització corporativa a Google Sheets...</span>
+          </div>
+        </main>
+        <MedicamFooter lang={lang} />
+      </div>
+    );
+  }
+
   const displayName = session.nom || session.usuari;
 
   return (
@@ -321,7 +401,7 @@ export default function DashboardPage({
       <MedicamHeader lang={lang} setLang={setLang} activeRoute="dashboard" />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 space-y-8">
-        {/* Cabecera Personalizada Obligatoria */}
+        {/* Cabecera Personalizada Obligatoria amb Codi Intern de Client */}
         <section className="bg-[#173E0D] clinical-grid-bg text-white rounded-3xl p-6 sm:p-9 border border-[#2E741B] shadow-xl">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start sm:items-center gap-4">
@@ -335,6 +415,12 @@ export default function DashboardPage({
 
               <div>
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold">
+                  {session.codiClient && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#F5E626] text-[#14360E] font-extrabold shadow-xs">
+                      <KeyRound className="w-3.5 h-3.5" />
+                      Codi Intern Client: {session.codiClient}
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#2E741B] border border-[#A3E635]/40 text-[#F5E626] uppercase">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     Rol: {session.rol}
@@ -351,9 +437,24 @@ export default function DashboardPage({
                   Benvingut a la teva zona privada, {displayName}
                 </h1>
 
-                <p className="mt-1 text-xs font-mono text-white/75">
-                  Usuari autenticat: <strong className="text-[#F5E626]">{session.usuari}</strong>
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-white/80">
+                  <span>
+                    Usuari autenticat:{' '}
+                    <strong className="text-[#F5E626]">{session.usuari}</strong>
+                  </span>
+                  {session.email && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-[#A3E635]" />
+                      <span>{session.email}</span>
+                    </span>
+                  )}
+                  {session.autoritzat === 'SI' && (
+                    <span className="inline-flex items-center gap-1 text-[#A3E635] font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Client autoritzat
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
