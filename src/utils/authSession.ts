@@ -138,100 +138,72 @@ export async function verifyGoogleUserInSheetDB(params: {
   uid?: string;
 }): Promise<GoogleSheetVerificationResult> {
   const cleanEmail = String(params.email ?? '').trim().toLowerCase();
-  if (!cleanEmail) {
+  const fallbackName = String(params.displayName || '').trim() || cleanEmail || 'Usuari Google';
+
+  if (!cleanEmail && !params.uid) {
     return {
       authorized: false,
       reason: 'missing_email',
-      message: "Accés denegat: el compte de Google no ha proporcionat cap adreça electrònica vàlida.",
+      message: "No s'ha pogut identificar el compte de Google.",
     };
   }
 
-  let rows: Record<string, unknown>[];
+  let matchedRow: Record<string, unknown> | undefined;
   try {
-    rows = await fetchSheetDbUsers();
+    const rows = await fetchSheetDbUsers();
+    if (cleanEmail) {
+      matchedRow = rows.find((fila) => {
+        const rowEmail = getRowField(
+          fila,
+          'correu electrònic',
+          'correu electronic',
+          'correo electronico',
+          'email',
+          'correu',
+          'correo',
+          'e-mail',
+          'mail'
+        ).toLowerCase();
+        const rowUsuari = getRowField(fila, 'usuari', 'usuario', 'user').toLowerCase();
+        return rowEmail === cleanEmail || rowUsuari === cleanEmail;
+      });
+    }
   } catch {
-    return {
-      authorized: false,
-      reason: 'network_error',
-      message: "Accés denegat: no s'ha pogut verificar el permís amb la base de dades corporativa (SheetDB).",
-    };
+    // Si SheetDB no respon, permetem igualment l'accés lliure amb Google
   }
 
-  const matchedRow = rows.find((fila) => {
-    const rowEmail = getRowField(
-      fila,
-      'correu electrònic',
-      'correu electronic',
-      'correo electronico',
-      'email',
-      'correu',
-      'correo',
-      'e-mail',
-      'mail'
-    ).toLowerCase();
-    const rowUsuari = getRowField(fila, 'usuari', 'usuario', 'user').toLowerCase();
-    return rowEmail === cleanEmail || rowUsuari === cleanEmail;
-  });
-
-  if (!matchedRow) {
-    return {
-      authorized: false,
-      reason: 'not_found',
-      message: `Accés denegat: el correu ${cleanEmail} no figura com a client registrat a la base de dades corporativa.`,
-    };
-  }
-
-  const rawAutoritzat = getRowField(
-    matchedRow,
-    "control d'estat",
-    'control estat',
-    'autoritzat',
-    'autorizado',
-    'authorized',
-    'acces',
-    'acceso',
-    'actiu',
-    'activo',
-    'permis',
-    'permiso',
-    'estat'
-  );
-  const authFlag = normalizeAuthorizationFlag(rawAutoritzat);
-
-  // Si hi ha una columna de control d'estat explícitament marcada com 'NO', deneguem l'accés.
-  // Si el correu consta a la columna "correu electrònic" i el control d'estat és "SI" (o no s'ha blocat amb "NO"), es concedeix autorització automàticament.
-  if (authFlag === 'NO') {
-    return {
-      authorized: false,
-      reason: 'denied',
-      message: `Accés denegat: l'usuari ${cleanEmail} consta com a bloquejat (${rawAutoritzat || 'NO'}).`,
-    };
-  }
-
-  const codiClient = getRowField(
-    matchedRow,
-    'codi_client',
-    'codi_intern',
-    'codi',
-    'codigo_cliente',
-    'codigo_interno',
-    'codigo',
-    'id_client',
-    'id_cliente',
-    'client_id',
-    'id'
-  );
+  const codiClient = matchedRow
+    ? getRowField(
+        matchedRow,
+        'codi_client',
+        'codi_intern',
+        'codi',
+        'codigo_cliente',
+        'codigo_interno',
+        'codigo',
+        'id_client',
+        'id_cliente',
+        'client_id',
+        'id'
+      )
+    : '';
 
   const nom =
-    getRowField(matchedRow, 'nom', 'nombre', 'name', 'client_nom') ||
-    String(params.displayName || '').trim() ||
-    cleanEmail;
+    (matchedRow ? getRowField(matchedRow, 'nom', 'nombre', 'name', 'client_nom') : '') ||
+    fallbackName;
 
   const usuari =
-    getRowField(matchedRow, 'usuari', 'usuario', 'user') || cleanEmail;
+    (matchedRow ? getRowField(matchedRow, 'usuari', 'usuario', 'user') : '') ||
+    cleanEmail ||
+    String(params.uid || 'google-user');
 
-  const empresa = getRowField(matchedRow, 'empresa', 'companyia', 'company', 'client');
-  const rol = (getRowField(matchedRow, 'rol', 'role') || 'client').toLowerCase();
+  const empresa = matchedRow
+    ? getRowField(matchedRow, 'empresa', 'companyia', 'company', 'client')
+    : '';
+
+  const rol = (
+    (matchedRow ? getRowField(matchedRow, 'rol', 'role') : '') || 'client'
+  ).toLowerCase();
 
   return {
     authorized: true,
@@ -240,7 +212,7 @@ export async function verifyGoogleUserInSheetDB(params: {
       nom,
       empresa,
       rol,
-      email: cleanEmail,
+      email: cleanEmail || undefined,
       codiClient: codiClient || undefined,
       autoritzat: 'SI',
       authProvider: 'google',

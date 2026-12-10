@@ -64,10 +64,7 @@ export default function DashboardPage({
   const setLang = controlledSetLang ?? setInternalLang;
 
   const [session, setSession] = useState<MedicamUserSession | null>(() => getAuthSession());
-  const [accessConfirmed, setAccessConfirmed] = useState<boolean>(() => {
-    const initial = getAuthSession();
-    return Boolean(initial && initial.authProvider !== 'google');
-  });
+  const [accessConfirmed, setAccessConfirmed] = useState<boolean>(() => Boolean(getAuthSession()));
   const [activeSheetParam, setActiveSheetParam] = useState<'Full 2' | null>(null);
   const [shipments, setShipments] = useState<ShipmentRecord[]>([]);
   const [loadingShipments, setLoadingShipments] = useState(false);
@@ -97,8 +94,7 @@ export default function DashboardPage({
     eta: '8h trànsit carretera',
   });
 
-  // Protecció estricta immediata: si NO existeix medicam_user al localStorage, redirigeix a /login sense mostrar res.
-  // Si és sessió de Google, confirma abans amb Firebase Auth + SheetDB que autoritzat === 'SI'.
+  // Protecció estricta: requereix sessió iniciada (Google o tradicional). Qualsevol compte de Google pot accedir lliurement.
   useLayoutEffect(() => {
     const active = getAuthSession();
     if (!active || (!active.usuari && !active.email)) {
@@ -108,47 +104,23 @@ export default function DashboardPage({
       return;
     }
     setSession(active);
+    setAccessConfirmed(true);
 
     if (active.authProvider !== 'google') {
-      setAccessConfirmed(true);
       return;
     }
 
     let cancelled = false;
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (cancelled) return;
-      if (!firebaseUser || !firebaseUser.email) {
-        clearAuthSession();
-        setSession(null);
-        setAccessConfirmed(false);
-        navigateSpa('/login');
-        return;
-      }
-
-      const verification = await verifyGoogleUserInSheetDB({
+      if (cancelled || !firebaseUser) return;
+      const enriched = await verifyGoogleUserInSheetDB({
         email: firebaseUser.email,
         displayName: firebaseUser.displayName,
         uid: firebaseUser.uid,
       });
-
-      if (cancelled) return;
-
-      if (!verification.authorized || !verification.session) {
-        try {
-          await signOut(auth);
-        } catch {
-          // Ignorar error de tancament
-        }
-        clearAuthSession();
-        setSession(null);
-        setAccessConfirmed(false);
-        navigateSpa('/login');
-        return;
-      }
-
-      saveAuthSession(verification.session);
-      setSession(verification.session);
-      setAccessConfirmed(true);
+      if (cancelled || !enriched.session) return;
+      saveAuthSession(enriched.session);
+      setSession(enriched.session);
     });
 
     return () => {
@@ -614,7 +586,7 @@ export default function DashboardPage({
             </span>
             <p className="mt-2 text-3xl font-mono font-extrabold text-[#14360E]">{stats.total}</p>
             <span className="text-[11px] text-slate-500 mt-1 block">
-              {isStaff ? 'Totes les empreses de MEDICAM' : session.empresa}
+              {isStaff ? 'Totes les empreses de MEDICAM' : session.empresa || 'Compte Google'}
             </span>
           </div>
 
@@ -653,7 +625,9 @@ export default function DashboardPage({
               <span className="text-xs font-bold text-[#2E741B] uppercase tracking-wider">
                 {isStaff
                   ? 'Panell Global d’Operacions MEDICAM'
-                  : `Expedicions Exclusives de ${session.empresa}`}
+                  : session.empresa
+                    ? `Expedicions Exclusives de ${session.empresa}`
+                    : 'Espai Personal del Client'}
               </span>
               <h2 className="text-xl sm:text-2xl font-extrabold text-[#14360E] mt-1">
                 {isStaff
@@ -752,7 +726,9 @@ export default function DashboardPage({
                 {shipments.length === 0
                   ? isStaff
                     ? 'No hi ha expedicions registrades a SheetDB.'
-                    : `No s’han trobat expedicions per a l’empresa "${session.empresa}".`
+                    : session.empresa
+                      ? `No s’han trobat expedicions per a l’empresa "${session.empresa}".`
+                      : 'Sessió iniciada correctament. Actualment no tens cap expedició assignada a aquest compte.'
                   : 'Cap expedició coincideix amb els criteris de cerca o filtre.'}
               </p>
             </div>

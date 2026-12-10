@@ -31,7 +31,7 @@ import {
   verifyGoogleUserInSheetDB,
   MedicamUserSession,
 } from '../../utils/authSession';
-import { auth, googleProvider } from '../../firebase';
+import { auth, googleProvider, firebaseConfig } from '../../firebase';
 
 function GoogleLogoIcon() {
   return (
@@ -96,35 +96,21 @@ export default function LoginPage({
       });
 
       if (!verification.authorized || !verification.session) {
-        // Cas B: Usuari no registrat o bloquejat (NO) -> Tanca sessió i mostra Accés denegat
-        try {
-          await signOut(auth);
-        } catch {
-          // Ignorar error de tancament
-        }
-        clearAuthSession();
-        setExistingSession(null);
-        setIsDeniedError(true);
-        setError(
-          verification.message ||
-            'Accés denegat: el teu compte de Google no consta com a client autoritzat.'
-        );
+        setError("No s'ha pogut completar l'inici de sessió amb Google.");
         return;
       }
 
-      // Cas A: Usuari autoritzat (SI) -> Desa sessió amb codi intern i redirigeix a /dashboard
+      // Accés obert per a qualsevol compte de Google autenticat
       saveAuthSession(verification.session);
       navigateSpa('/dashboard');
     } catch (err: unknown) {
-      try {
-        await signOut(auth);
-      } catch {
-        // Ignorar
-      }
       const code =
         typeof err === 'object' && err !== null && 'code' in err
           ? String((err as { code?: unknown }).code)
           : '';
+
+      const currentHost =
+        typeof window !== 'undefined' ? window.location.hostname : 'aquest domini';
 
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setError("S'ha cancel·lat l'inici de sessió amb Google.");
@@ -132,7 +118,7 @@ export default function LoginPage({
         setError('El navegador ha bloquejat la finestra emergent de Google. Permet els pop-ups per continuar.');
       } else if (code === 'auth/unauthorized-domain') {
         setError(
-          "Aquest domini encara no està autoritzat a Firebase Authentication (afegeix el domini a Authorized domains)."
+          `El domini "${currentHost}" no està autoritzat a Firebase Authentication (projecte ${firebaseConfig.projectId}). Afegeix "${currentHost}" a Authentication → Settings → Authorized domains a Firebase Console.`
         );
       } else {
         setError("No s'ha pogut completar l'autenticació amb Google.");
@@ -269,7 +255,7 @@ export default function LoginPage({
                 Accés a la Zona Privada
               </h1>
               <p className="mt-1.5 text-xs sm:text-sm text-white/80 leading-relaxed">
-                Identifica&apos;t amb el teu compte de Google autoritzat o amb les credencials corporatives de MEDICAM.
+                Accedeix lliurement amb qualsevol compte de Google o amb les teves credencials de MEDICAM.
               </p>
             </div>
 
@@ -308,7 +294,7 @@ export default function LoginPage({
                   {isGoogleLoading ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin text-[#2E741B]" />
-                      <span>Verificant autorització a Google Sheets...</span>
+                      <span>Iniciant sessió amb Google...</span>
                     </>
                   ) : (
                     <>
@@ -318,7 +304,7 @@ export default function LoginPage({
                   )}
                 </button>
                 <p className="text-[11px] text-slate-500 text-center leading-relaxed">
-                  Es comprovarà automàticament si el teu correu consta com a client autoritzat (<strong className="text-[#2E741B]">SI</strong>) a la base de dades corporativa.
+                  Accés lliure amb qualsevol compte de Google (si constes a SheetDB es vincularan les teves dades d&apos;empresa).
                 </p>
               </div>
 
